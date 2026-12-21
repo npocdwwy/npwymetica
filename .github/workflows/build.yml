@@ -26,7 +26,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Validate Blockbench exporter syntax
+      - name: Validate Blockbench exporter syntax (current 1.21.11 port)
         run: node --check blockbench_plugin/npwymetica_export.js
 
       - name: Make Gradle wrapper executable
