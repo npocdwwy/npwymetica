@@ -6,6 +6,7 @@ import cc.npwymetica.cosmetic.RenderFlags;
 import cc.npwymetica.cosmetic.Transform;
 import cc.npwymetica.cosmetic.TransformPresets;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.SliderWidget;
@@ -283,34 +284,34 @@ public class TransformEditScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && mouseX >= 12 && mouseX <= width - 12
-                && mouseY >= previewTop && mouseY <= previewBottom) {
+    public boolean mouseClicked(Click click, boolean doubled) {
+        if (click.button() == 0 && click.x() >= 12 && click.x() <= width - 12
+                && click.y() >= previewTop && click.y() <= previewBottom) {
             draggingPreview = true;
-            previewMouseX = mouseX;
-            previewMouseY = mouseY;
+            previewMouseX = click.x();
+            previewMouseY = click.y();
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(click, doubled);
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        if (draggingPreview && button == 0) {
-            previewMouseX = mouseX;
-            previewMouseY = mouseY;
+    public boolean mouseDragged(Click click, double offsetX, double offsetY) {
+        if (draggingPreview && click.button() == 0) {
+            previewMouseX += offsetX;
+            previewMouseY += offsetY;
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+        return super.mouseDragged(click, offsetX, offsetY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (button == 0 && draggingPreview) {
+    public boolean mouseReleased(Click click) {
+        if (click.button() == 0 && draggingPreview) {
             draggingPreview = false;
             return true;
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(click);
     }
 
     @Override
