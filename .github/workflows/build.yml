@@ -26,6 +26,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Validate Blockbench exporter syntax
+        run: node --check blockbench_plugin/npwymetica_export.js
+
       - name: Verify Gradle environment
         run: ./gradlew --version
 
