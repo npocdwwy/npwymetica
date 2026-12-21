@@ -1,37 +1,47 @@
-
 name: Build Npwymetica
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: "21"
 
-      - name: Setup Gradle
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build mod
-        run: |
-          chmod +x gradlew
-          ./gradlew build
+      - name: Verify Gradle environment
+        run: ./gradlew --version
 
-      - name: Upload mod
+      - name: Compile Java sources
+        run: ./gradlew compileJava --no-daemon --stacktrace
+
+      - name: Build mod and sources
+        run: ./gradlew build --no-daemon --stacktrace
+
+      - name: Upload build outputs and diagnostics
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Npwymetica-build
-          path: build/libs/*.jar
+          name: npwymetica-build-diagnostics
+          if-no-files-found: warn
+          path: |
+            build/libs/*.jar
+            build/reports/**
+            build/test-results/**
