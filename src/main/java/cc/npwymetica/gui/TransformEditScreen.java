@@ -236,6 +236,7 @@ public class TransformEditScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        applyValues(); // Keep the 3D preview synchronized while the user edits fields.
         context.enableScissor(0, contentTop, width, height - 2);
         super.render(context, mouseX, mouseY, delta);
         context.disableScissor();
