@@ -197,12 +197,12 @@ public final class CosmeticFeatureRenderer
                                      PlayerEntityModel model,
                                      AttachPoint point) {
         switch (point) {
-            case HEAD -> model.head.rotate(matrices);
-            case BODY, CAPE -> model.body.rotate(matrices);
-            case LEFT_ARM -> model.leftArm.rotate(matrices);
-            case RIGHT_ARM -> model.rightArm.rotate(matrices);
-            case LEFT_LEG -> model.leftLeg.rotate(matrices);
-            case RIGHT_LEG -> model.rightLeg.rotate(matrices);
+            case HEAD -> model.head.applyTransform(matrices);
+            case BODY, CAPE -> model.body.applyTransform(matrices);
+            case LEFT_ARM -> model.leftArm.applyTransform(matrices);
+            case RIGHT_ARM -> model.rightArm.applyTransform(matrices);
+            case LEFT_LEG -> model.leftLeg.applyTransform(matrices);
+            case RIGHT_LEG -> model.rightLeg.applyTransform(matrices);
         }
     }
 
