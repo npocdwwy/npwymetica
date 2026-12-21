@@ -15,7 +15,6 @@ import net.minecraft.text.Text;
 import java.util.Map;
 
 public class TransformEditScreen extends Screen {
-
     private final Screen parent;
     private final EquippedCosmetic equipped;
     private final Transform transform;
@@ -23,12 +22,14 @@ public class TransformEditScreen extends Screen {
     private TextFieldWidget offsetX, offsetY, offsetZ;
     private TextFieldWidget rotX, rotY, rotZ;
     private TextFieldWidget scaleX, scaleY, scaleZ;
-    private int fieldTop;
-    private int fieldGap;
-    private int presetTop;
+
+    private int previewTop, previewBottom, contentTop, footerTop;
+    private int scrollOffset, maxScroll, contentBottom, presetLabelY;
+    private boolean draggingPreview;
+    private double previewMouseX, previewMouseY;
 
     public TransformEditScreen(Screen parent, EquippedCosmetic equipped) {
-        super(Text.literal("Edit – " + equipped.cosmetic.getDisplayName()));
+        super(Text.literal("Model Transform – " + equipped.cosmetic.getDisplayName()));
         this.parent = parent;
         this.equipped = equipped;
         this.transform = equipped.transform.copy();
@@ -36,56 +37,55 @@ public class TransformEditScreen extends Screen {
 
     @Override
     protected void init() {
-        // Lay out every control from the actual GUI dimensions. The old
-        // absolute coordinates pushed the last row below the screen and
-        // allowed preset/toggle buttons to collide at common GUI scales.
-        fieldTop = this.height < 340 ? 27 : 34;
-        fieldGap = this.height < 340 ? 19 : 22;
+        previewTop = 27;
+        int previewHeight = Math.min(112, Math.max(76, height / 3));
+        previewBottom = previewTop + previewHeight;
+        contentTop = previewBottom + 15;
+        footerTop = height - 27;
+        if (previewMouseX == 0 && previewMouseY == 0) {
+            previewMouseX = width / 2.0;
+            previewMouseY = previewTop + previewHeight / 2.0;
+        }
 
-        int fieldWidth = Math.max(58, Math.min(80, (this.width - 48) / 3));
-        int fieldSpacing = 8;
-        int fieldsWidth = fieldWidth * 3 + fieldSpacing * 2;
-        int fieldX = (this.width - fieldsWidth) / 2;
+        int fw = Math.max(52, Math.min(84, (width - 52) / 3));
+        int gx = 8;
+        int x = (width - (fw * 3 + gx * 2)) / 2;
+        int y = contentTop + 12 - scrollOffset;
 
-        offsetX = addField(fieldX, fieldTop, fieldWidth, transform.offsetX);
-        offsetY = addField(fieldX + fieldWidth + fieldSpacing, fieldTop, fieldWidth, transform.offsetY);
-        offsetZ = addField(fieldX + (fieldWidth + fieldSpacing) * 2, fieldTop, fieldWidth, transform.offsetZ);
+        offsetX = addField(x, y + 13, fw, transform.offsetX);
+        offsetY = addField(x + fw + gx, y + 13, fw, transform.offsetY);
+        offsetZ = addField(x + (fw + gx) * 2, y + 13, fw, transform.offsetZ);
+        y += 48;
 
-        rotX = addField(fieldX, fieldTop + fieldGap, fieldWidth, transform.rotX);
-        rotY = addField(fieldX + fieldWidth + fieldSpacing, fieldTop + fieldGap, fieldWidth, transform.rotY);
-        rotZ = addField(fieldX + (fieldWidth + fieldSpacing) * 2, fieldTop + fieldGap, fieldWidth, transform.rotZ);
+        rotX = addField(x, y + 13, fw, transform.rotX);
+        rotY = addField(x + fw + gx, y + 13, fw, transform.rotY);
+        rotZ = addField(x + (fw + gx) * 2, y + 13, fw, transform.rotZ);
+        y += 48;
 
-        scaleX = addField(fieldX, fieldTop + fieldGap * 2, fieldWidth, transform.scaleX);
-        scaleY = addField(fieldX + fieldWidth + fieldSpacing, fieldTop + fieldGap * 2, fieldWidth, transform.scaleY);
-        scaleZ = addField(fieldX + (fieldWidth + fieldSpacing) * 2, fieldTop + fieldGap * 2, fieldWidth, transform.scaleZ);
+        scaleX = addField(x, y + 13, fw, transform.scaleX);
+        scaleY = addField(x + fw + gx, y + 13, fw, transform.scaleY);
+        scaleZ = addField(x + (fw + gx) * 2, y + 13, fw, transform.scaleZ);
+        y += 42;
 
-        int sliderY = fieldTop + fieldGap * 3 + 4;
-        int sliderGap = 8;
-        int sliderWidth = Math.max(90, (this.width - 40 - sliderGap) / 2);
-        int sliderX1 = (this.width - (sliderWidth * 2 + sliderGap)) / 2;
-        int sliderX2 = sliderX1 + sliderWidth + sliderGap;
-
-        this.addDrawableChild(new SliderWidget(sliderX1, sliderY, sliderWidth, 18,
-                Text.literal("Offset Y"), (transform.offsetY + 16) / 32.0) {
-            @Override
-            protected void updateMessage() {
-                setMessage(Text.literal("Offset Y: " + String.format("%.1f", value * 32 - 16)));
+        int sg = 8;
+        int sw = Math.max(84, (width - 40 - sg) / 2);
+        int sx = (width - (sw * 2 + sg)) / 2;
+        addDrawableChild(new SliderWidget(sx, y, sw, 18, Text.literal("Offset Y"),
+                (transform.offsetY + 16) / 32.0) {
+            @Override protected void updateMessage() {
+                setMessage(Text.literal("Y: " + String.format("%.2f", value * 32 - 16)));
             }
-            @Override
-            protected void applyValue() {
+            @Override protected void applyValue() {
                 transform.offsetY = (float) (value * 32 - 16);
                 offsetY.setText(String.format("%.2f", transform.offsetY));
             }
         });
-
-        this.addDrawableChild(new SliderWidget(sliderX2, sliderY, sliderWidth, 18,
-                Text.literal("Scale"), Math.max(0.1, Math.min(3, transform.scaleX)) / 3.0) {
-            @Override
-            protected void updateMessage() {
+        addDrawableChild(new SliderWidget(sx + sw + sg, y, sw, 18, Text.literal("Uniform Scale"),
+                Math.max(0.05, Math.min(3, transform.scaleX)) / 3.0) {
+            @Override protected void updateMessage() {
                 setMessage(Text.literal("Scale: " + String.format("%.2f", value * 3)));
             }
-            @Override
-            protected void applyValue() {
+            @Override protected void applyValue() {
                 float s = (float) Math.max(0.05, value * 3);
                 transform.scaleX = transform.scaleY = transform.scaleZ = s;
                 scaleX.setText(String.format("%.2f", s));
@@ -93,125 +93,116 @@ public class TransformEditScreen extends Screen {
                 scaleZ.setText(String.format("%.2f", s));
             }
         });
+        y += 26;
 
         Map<String, Transform> presets = TransformPresets.forCosmetic(equipped.cosmetic);
-        int presetCount = Math.min(12, presets.size());
-        int presetColumns = this.width < 430 ? 3 : 4;
-        int presetGap = 4;
-        int presetWidth = (this.width - 40 - presetGap * (presetColumns - 1)) / presetColumns;
-        int presetHeight = 18;
-        int presetRowGap = 3;
-        presetTop = sliderY + 24;
-        int presetIndex = 0;
+        int count = Math.min(12, presets.size());
+        int cols = width < 430 ? 3 : 4;
+        int gap = 4;
+        int bw = (width - 40 - gap * (cols - 1)) / cols;
+        presetLabelY = y;
+        int i = 0;
         for (var entry : presets.entrySet()) {
-            if (presetIndex >= presetCount) break;
+            if (i >= count) break;
             final Transform preset = entry.getValue();
             String label = entry.getKey();
             if (label.length() > 12) label = label.substring(0, 11) + ".";
-            int col = presetIndex % presetColumns;
-            int row = presetIndex / presetColumns;
-            int x = 20 + col * (presetWidth + presetGap);
-            int y = presetTop + row * (presetHeight + presetRowGap);
-            this.addDrawableChild(ButtonWidget.builder(Text.literal(label), btn -> {
+            int col = i % cols, row = i / cols;
+            addDrawableChild(ButtonWidget.builder(Text.literal(label), btn -> {
                 preset.applyTo(transform);
                 refreshFields();
-            }).dimensions(x, y, presetWidth, presetHeight).build());
-            presetIndex++;
+            }).dimensions(20 + col * (bw + gap), y + row * 21, bw, 18).build());
+            i++;
         }
+        y += ((count + cols - 1) / cols) * 21 + 8;
 
-        int presetRows = (presetCount + presetColumns - 1) / presetColumns;
-        int toggleTop = presetTop + presetRows * (presetHeight + presetRowGap) + 6;
-        int toggleGapX = 8;
-        int toggleGapY = 3;
-        int toggleWidth = (this.width - 40 - toggleGapX) / 2;
-        int leftX = 20;
-        int rightX = leftX + toggleWidth + toggleGapX;
         RenderFlags flags = equipped.flags != null ? equipped.flags : new RenderFlags();
-
-        addToggle(leftX, toggleTop, flags.glow ? "[ON] Glow" : "[OFF] Glow", () -> {
+        int tw = (width - 48) / 2;
+        addToggle(20, y, tw, flags.glow ? "Glow: ON" : "Glow: OFF", () -> {
             flags.glow = !flags.glow;
             CosmeticManager.getInstance().updateFlags(equipped.cosmetic.id, flags);
             clearAndInit();
-        }, toggleWidth);
-        addToggle(rightX, toggleTop, flags.cull ? "[ON] Cull" : "[OFF] Cull", () -> {
+        });
+        addToggle(28 + tw, y, tw, flags.cull ? "Cull: ON" : "Cull: OFF", () -> {
             flags.cull = !flags.cull;
             CosmeticManager.getInstance().updateFlags(equipped.cosmetic.id, flags);
             clearAndInit();
-        }, toggleWidth);
-
-        int row2 = toggleTop + 18 + toggleGapY;
-        addToggle(leftX, row2, flags.translucent ? "[ON] Alpha" : "[OFF] Alpha", () -> {
+        });
+        y += 21;
+        addToggle(20, y, tw, flags.translucent ? "Alpha: ON" : "Alpha: OFF", () -> {
             flags.translucent = !flags.translucent;
             CosmeticManager.getInstance().updateFlags(equipped.cosmetic.id, flags);
             clearAndInit();
-        }, toggleWidth);
-        addToggle(rightX, row2, "LOD " + (int) flags.lodDistance, () -> {
+        });
+        addToggle(28 + tw, y, tw, "LOD: " + (int) flags.lodDistance, () -> {
             float[] steps = {0, 24, 48, 96};
-            int index = 0;
-            for (int i = 0; i < steps.length; i++) {
-                if (Math.abs(flags.lodDistance - steps[i]) < 0.5f) index = i;
-            }
-            flags.lodDistance = steps[(index + 1) % steps.length];
+            int n = 0;
+            for (int j = 0; j < steps.length; j++)
+                if (Math.abs(flags.lodDistance - steps[j]) < 0.5f) n = j;
+            flags.lodDistance = steps[(n + 1) % steps.length];
             CosmeticManager.getInstance().updateFlags(equipped.cosmetic.id, flags);
             clearAndInit();
-        }, toggleWidth);
-
-        int row3 = row2 + 18 + toggleGapY;
-        addToggle(leftX, row3, flags.hideFirstPerson ? "[ON] Hide 1st" : "[OFF] Hide 1st", () -> {
+        });
+        y += 21;
+        addToggle(20, y, tw, flags.hideFirstPerson ? "Hide 1st: ON" : "Hide 1st: OFF", () -> {
             flags.hideFirstPerson = !flags.hideFirstPerson;
             CosmeticManager.getInstance().updateFlags(equipped.cosmetic.id, flags);
             clearAndInit();
-        }, toggleWidth);
-        addToggle(rightX, row3, flags.hideWhenInvisible ? "[ON] Hide invis" : "[OFF] Hide invis", () -> {
+        });
+        addToggle(28 + tw, y, tw, flags.hideWhenInvisible ? "Hide invisible: ON" : "Hide invisible: OFF", () -> {
             flags.hideWhenInvisible = !flags.hideWhenInvisible;
             CosmeticManager.getInstance().updateFlags(equipped.cosmetic.id, flags);
             clearAndInit();
-        }, toggleWidth);
+        });
+        y += 27;
 
-        int utilityY = row3 + 24;
-        int utilityWidth = 52;
-        int utilityGap = 6;
-        int utilityX = (this.width - (utilityWidth * 2 + utilityGap)) / 2;
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Copy"), btn -> {
+        int uw = 58, ug = 8, ux = (width - (uw * 2 + ug)) / 2;
+        addDrawableChild(ButtonWidget.builder(Text.literal("Copy"), btn -> {
+            applyValues();
             CosmeticsScreen.clipboardTransform = transform.copy();
-        }).dimensions(utilityX, utilityY, utilityWidth, 18).build());
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Paste"), btn -> {
+        }).dimensions(ux, y, uw, 18).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Paste"), btn -> {
             if (CosmeticsScreen.clipboardTransform != null) {
                 CosmeticsScreen.clipboardTransform.applyTo(transform);
                 refreshFields();
+                clearAndInit();
             }
-        }).dimensions(utilityX + utilityWidth + utilityGap, utilityY, utilityWidth, 18).build());
+        }).dimensions(ux + uw + ug, y, uw, 18).build());
+        y += 22;
 
-        int actionY = utilityY + 22;
-        int actionGap = 6;
-        int actionWidth = (this.width - 40 - actionGap * 2) / 3;
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Apply"), btn -> {
+        contentBottom = y + scrollOffset;
+        maxScroll = Math.max(0, contentBottom - (footerTop - 8));
+        if (scrollOffset > maxScroll) {
+            scrollOffset = maxScroll;
+            clearAndInit();
+            return;
+        }
+
+        int aw = (width - 52) / 3, ag = 6;
+        addDrawableChild(ButtonWidget.builder(Text.literal("Apply"), btn -> {
             applyValues();
             CosmeticManager.getInstance().updateTransform(equipped.cosmetic.id, transform);
-        }).dimensions(20, actionY, actionWidth, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Done"), btn -> {
+        }).dimensions(20, footerTop, aw, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Done"), btn -> {
             applyValues();
             CosmeticManager.getInstance().updateTransform(equipped.cosmetic.id, transform);
-            if (this.client != null) this.client.setScreen(parent);
-        }).dimensions(20 + actionWidth + actionGap, actionY, actionWidth, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Reset"), btn -> {
+            if (client != null) client.setScreen(parent);
+        }).dimensions(20 + aw + ag, footerTop, aw, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Reset"), btn -> {
             equipped.cosmetic.defaultTransform.applyTo(transform);
             refreshFields();
-        }).dimensions(20 + (actionWidth + actionGap) * 2, actionY, actionWidth, 20).build());
+        }).dimensions(20 + (aw + ag) * 2, footerTop, aw, 20).build());
     }
 
-    private void addToggle(int x, int y, String label, Runnable action, int width) {
-        this.addDrawableChild(ButtonWidget.builder(Text.literal(label), btn -> action.run())
-                .dimensions(x, y, width, 18).build());
-    }
-
-    private TextFieldWidget addField(int x, int y, int width, float value) {
-        TextFieldWidget field = new TextFieldWidget(this.textRenderer, x, y, width, 16, Text.empty());
+    private TextFieldWidget addField(int x, int y, int w, float value) {
+        TextFieldWidget field = new TextFieldWidget(textRenderer, x, y, w, 16, Text.empty());
         field.setText(String.format("%.2f", value));
-        this.addDrawableChild(field);
-        return field;
+        return addDrawableChild(field);
+    }
+
+    private void addToggle(int x, int y, int w, String label, Runnable action) {
+        addDrawableChild(ButtonWidget.builder(Text.literal(label), btn -> action.run())
+                .dimensions(x, y, w, 18).build());
     }
 
     private void applyValues() {
@@ -226,6 +217,11 @@ public class TransformEditScreen extends Screen {
         transform.scaleZ = parse(scaleZ, transform.scaleZ);
     }
 
+    private float parse(TextFieldWidget f, float fallback) {
+        try { return Float.parseFloat(f.getText().trim()); }
+        catch (Exception ignored) { return fallback; }
+    }
+
     private void refreshFields() {
         offsetX.setText(String.format("%.2f", transform.offsetX));
         offsetY.setText(String.format("%.2f", transform.offsetY));
@@ -238,20 +234,94 @@ public class TransformEditScreen extends Screen {
         scaleZ.setText(String.format("%.2f", transform.scaleZ));
     }
 
-    private float parse(TextFieldWidget field, float fallback) {
-        try { return Float.parseFloat(field.getText().trim()); }
-        catch (NumberFormatException e) { return fallback; }
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        context.enableScissor(0, contentTop, width, height - 2);
+        super.render(context, mouseX, mouseY, delta);
+        context.disableScissor();
+
+        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 8, 0xFFFFFF);
+        int px = 12, py = previewTop, pw = width - 24, ph = previewBottom - previewTop;
+        context.fill(px, py, px + pw, py + ph, 0xCC101018);
+        context.fill(px, py, px + pw, py + 1, 0xFF7A6AFF);
+        context.fill(px, py + ph - 1, px + pw, py + ph, 0xFF7A6AFF);
+        context.drawCenteredTextWithShadow(textRenderer,
+                Text.literal("LIVE 3D PREVIEW  |  Drag to rotate"), width / 2, py + 4, 0xFFBBAAFF);
+
+        Transform backup = equipped.transform.copy();
+        transform.applyTo(equipped.transform);
+        try {
+            PlayerPreview.draw(context, px + 8, py + 15, px + pw - 8, py + ph - 4,
+                    Math.max(38, ph - 24), (float) previewMouseX, (float) previewMouseY, delta);
+        } finally {
+            backup.applyTo(equipped.transform);
+        }
+
+        int y = contentTop + 12 - scrollOffset;
+        drawSection(context, "OFFSET  (blocks)", y);
+        drawAxes(context, y + 13);
+        drawSection(context, "ROTATION  (degrees)", y + 48);
+        drawAxes(context, y + 61);
+        drawSection(context, "SCALE", y + 96);
+        drawAxes(context, y + 109);
+        context.drawTextWithShadow(textRenderer, "PRESETS", 20, presetLabelY - scrollOffset - 12, 0xFF88CCFF);
+        context.drawTextWithShadow(textRenderer, "Scroll here to reach more controls", 20,
+                height - 42, 0xFF999999);
+    }
+
+    private void drawSection(DrawContext context, String label, int y) {
+        context.drawTextWithShadow(textRenderer, label, 20, y - 1, 0xFFCCCCCC);
+    }
+
+    private void drawAxes(DrawContext context, int y) {
+        int fw = Math.max(52, Math.min(84, (width - 52) / 3));
+        int gap = 8, x = (width - (fw * 3 + gap * 2)) / 2;
+        context.drawCenteredTextWithShadow(textRenderer, Text.literal("X"), x + fw / 2, y + 2, 0xFFAAAAAA);
+        context.drawCenteredTextWithShadow(textRenderer, Text.literal("Y"), x + fw + gap + fw / 2, y + 2, 0xFFAAAAAA);
+        context.drawCenteredTextWithShadow(textRenderer, Text.literal("Z"), x + (fw + gap) * 2 + fw / 2, y + 2, 0xFFAAAAAA);
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 10, 0xFFFFFF);
-        int cx = this.width / 2;
-        context.drawTextWithShadow(this.textRenderer, "Offset X/Y/Z", 20, fieldTop - 12, 0xAAAAAA);
-        context.drawTextWithShadow(this.textRenderer, "Rot °", 20, fieldTop + fieldGap - 12, 0xAAAAAA);
-        context.drawTextWithShadow(this.textRenderer, "Scale", 20, fieldTop + fieldGap * 2 - 12, 0xAAAAAA);
-        context.drawTextWithShadow(this.textRenderer, "Presets", 20, presetTop - 12, 0x88CCFF);
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && mouseX >= 12 && mouseX <= width - 12
+                && mouseY >= previewTop && mouseY <= previewBottom) {
+            draggingPreview = true;
+            previewMouseX = mouseX;
+            previewMouseY = mouseY;
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+        if (draggingPreview && button == 0) {
+            previewMouseX = mouseX;
+            previewMouseY = mouseY;
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0 && draggingPreview) {
+            draggingPreview = false;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (mouseY < contentTop || mouseY > footerTop) return false;
+        applyValues();
+        int next = (int) Math.max(0, Math.min(maxScroll, scrollOffset - verticalAmount * 24));
+        if (next != scrollOffset) {
+            scrollOffset = next;
+            clearAndInit();
+        }
+        return true;
     }
 
     @Override
