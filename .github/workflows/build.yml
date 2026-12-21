@@ -29,6 +29,9 @@ jobs:
       - name: Validate Blockbench exporter syntax
         run: node --check blockbench_plugin/npwymetica_export.js
 
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
       - name: Verify Gradle environment
         run: ./gradlew --version
 
