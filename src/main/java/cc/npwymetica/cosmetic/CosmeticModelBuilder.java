@@ -119,14 +119,14 @@ public final class CosmeticModelBuilder {
                 if (s == null) continue;
 
                 backup.put(part, new float[]{
-                        part.pivotX, part.pivotY, part.pivotZ,
+                        part.originX, part.originY, part.originZ,
                         part.pitch, part.yaw, part.roll,
                         part.xScale, part.yScale, part.zScale
                 });
                 // Blockbench position is in pixels (1/16 block); ModelPart pivot uses the same unit after /16.
-                part.pivotX += s.position[0] / 16f;
-                part.pivotY += s.position[1] / 16f;
-                part.pivotZ += s.position[2] / 16f;
+                part.originX += s.position[0] / 16f;
+                part.originY += s.position[1] / 16f;
+                part.originZ += s.position[2] / 16f;
                 part.pitch += (float) Math.toRadians(s.rotation[0]);
                 part.yaw   += (float) Math.toRadians(s.rotation[1]);
                 part.roll  += (float) Math.toRadians(s.rotation[2]);
@@ -143,7 +143,7 @@ public final class CosmeticModelBuilder {
         for (var e : backup.entrySet()) {
             ModelPart part = e.getKey();
             float[] b = e.getValue();
-            part.pivotX = b[0]; part.pivotY = b[1]; part.pivotZ = b[2];
+            part.originX = b[0]; part.originY = b[1]; part.originZ = b[2];
             part.pitch = b[3]; part.yaw = b[4]; part.roll = b[5];
             part.xScale = b[6]; part.yScale = b[7]; part.zScale = b[8];
         }
