@@ -3,11 +3,11 @@
   "name": "Angel Wings",
   "type": "WINGS",
   "attachPoint": "BODY",
-  "texture": "minecraft:textures/block/quartz_block_side.png",
+  "texture": "minecraft:textures/block/light_blue_wool.png",
   "defaultTransform": {
     "offsetX": 0,
-    "offsetY": 2,
-    "offsetZ": 2,
+    "offsetY": 1,
+    "offsetZ": -2,
     "rotX": 0,
     "rotY": 0,
     "rotZ": 0,
@@ -17,14 +17,38 @@
   },
   "cubes": [
     {
-      "from": [-12, 0, 0],
-      "to": [-2, 12, 1],
+      "from": [-13, -1, -1],
+      "to": [-3, 8, 0],
       "uv": [0, 0],
       "textureSize": [16, 16]
     },
     {
-      "from": [2, 0, 0],
-      "to": [12, 12, 1],
+      "from": [-15, -5, -1],
+      "to": [-9, 3, 0],
+      "uv": [0, 0],
+      "textureSize": [16, 16]
+    },
+    {
+      "from": [-10, -7, -1],
+      "to": [-5, 2, 0],
+      "uv": [0, 0],
+      "textureSize": [16, 16]
+    },
+    {
+      "from": [3, -1, -1],
+      "to": [13, 8, 0],
+      "uv": [0, 0],
+      "textureSize": [16, 16]
+    },
+    {
+      "from": [9, -5, -1],
+      "to": [15, 3, 0],
+      "uv": [0, 0],
+      "textureSize": [16, 16]
+    },
+    {
+      "from": [5, -7, -1],
+      "to": [10, 2, 0],
       "uv": [0, 0],
       "textureSize": [16, 16]
     }
