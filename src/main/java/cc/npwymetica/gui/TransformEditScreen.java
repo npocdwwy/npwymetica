@@ -10,7 +10,6 @@ import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.SliderWidget;
-import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
 
 import java.util.Map;
@@ -20,9 +19,9 @@ public class TransformEditScreen extends Screen {
     private final EquippedCosmetic equipped;
     private final Transform transform;
 
-    private TextFieldWidget offsetX, offsetY, offsetZ;
-    private TextFieldWidget rotX, rotY, rotZ;
-    private TextFieldWidget scaleX, scaleY, scaleZ;
+    private SliderWidget offsetX, offsetY, offsetZ;
+    private SliderWidget rotX, rotY, rotZ;
+    private SliderWidget scaleX, scaleY, scaleZ;
 
     private int previewTop, previewBottom, contentTop, footerTop;
     private int scrollOffset, maxScroll, contentBottom, presetLabelY;
@@ -54,45 +53,44 @@ public class TransformEditScreen extends Screen {
         int x = (width - (fw * 3 + gx * 2)) / 2;
         int y = contentTop + 12 - scrollOffset;
 
-        offsetX = addField(x, y + 13, fw, transform.offsetX);
-        offsetY = addField(x + fw + gx, y + 13, fw, transform.offsetY);
-        offsetZ = addField(x + (fw + gx) * 2, y + 13, fw, transform.offsetZ);
+        offsetX = addSlider(x, y + 13, fw, "Offset X", transform.offsetX, -16, 16,
+                v -> transform.offsetX = v);
+        offsetY = addSlider(x + fw + gx, y + 13, fw, "Offset Y", transform.offsetY, -16, 16,
+                v -> transform.offsetY = v);
+        offsetZ = addSlider(x + (fw + gx) * 2, y + 13, fw, "Offset Z", transform.offsetZ, -16, 16,
+                v -> transform.offsetZ = v);
         y += 48;
 
-        rotX = addField(x, y + 13, fw, transform.rotX);
-        rotY = addField(x + fw + gx, y + 13, fw, transform.rotY);
-        rotZ = addField(x + (fw + gx) * 2, y + 13, fw, transform.rotZ);
+        rotX = addSlider(x, y + 13, fw, "Rotate X", transform.rotX, -180, 180,
+                v -> transform.rotX = v);
+        rotY = addSlider(x + fw + gx, y + 13, fw, "Rotate Y", transform.rotY, -180, 180,
+                v -> transform.rotY = v);
+        rotZ = addSlider(x + (fw + gx) * 2, y + 13, fw, "Rotate Z", transform.rotZ, -180, 180,
+                v -> transform.rotZ = v);
         y += 48;
 
-        scaleX = addField(x, y + 13, fw, transform.scaleX);
-        scaleY = addField(x + fw + gx, y + 13, fw, transform.scaleY);
-        scaleZ = addField(x + (fw + gx) * 2, y + 13, fw, transform.scaleZ);
+        scaleX = addSlider(x, y + 13, fw, "Scale X", transform.scaleX, 0.05f, 3,
+                v -> transform.scaleX = v);
+        scaleY = addSlider(x + fw + gx, y + 13, fw, "Scale Y", transform.scaleY, 0.05f, 3,
+                v -> transform.scaleY = v);
+        scaleZ = addSlider(x + (fw + gx) * 2, y + 13, fw, "Scale Z", transform.scaleZ, 0.05f, 3,
+                v -> transform.scaleZ = v);
         y += 42;
 
         int sg = 8;
         int sw = Math.max(84, (width - 40 - sg) / 2);
         int sx = (width - (sw * 2 + sg)) / 2;
-        addDrawableChild(new SliderWidget(sx, y, sw, 18, Text.literal("Offset Y"),
-                (transform.offsetY + 16) / 32.0) {
-            @Override protected void updateMessage() {
-                setMessage(Text.literal("Y: " + String.format("%.2f", value * 32 - 16)));
-            }
-            @Override protected void applyValue() {
-                transform.offsetY = (float) (value * 32 - 16);
-                offsetY.setText(String.format("%.2f", transform.offsetY));
-            }
-        });
         addDrawableChild(new SliderWidget(sx + sw + sg, y, sw, 18, Text.literal("Uniform Scale"),
-                Math.max(0.05, Math.min(3, transform.scaleX)) / 3.0) {
+                (Math.max(0.05f, Math.min(3f, transform.scaleX)) - 0.05) / 2.95) {
             @Override protected void updateMessage() {
-                setMessage(Text.literal("Scale: " + String.format("%.2f", value * 3)));
+                setMessage(Text.literal("Uniform: " + String.format("%.2f", 0.05 + value * 2.95)));
             }
             @Override protected void applyValue() {
-                float s = (float) Math.max(0.05, value * 3);
+                float s = (float) (0.05 + value * 2.95);
                 transform.scaleX = transform.scaleY = transform.scaleZ = s;
-                scaleX.setText(String.format("%.2f", s));
-                scaleY.setText(String.format("%.2f", s));
-                scaleZ.setText(String.format("%.2f", s));
+                scaleX.setValue((s - 0.05) / 2.95);
+                scaleY.setValue((s - 0.05) / 2.95);
+                scaleZ.setValue((s - 0.05) / 2.95);
             }
         });
         y += 26;
@@ -159,11 +157,11 @@ public class TransformEditScreen extends Screen {
         y += 27;
 
         int uw = 58, ug = 8, ux = (width - (uw * 2 + ug)) / 2;
-        addDrawableChild(ButtonWidget.builder(Text.literal("Copy"), btn -> {
+        addDrawableChild(ButtonWidget.builder(Text.literal("⧉"), btn -> {
             applyValues();
             CosmeticsScreen.clipboardTransform = transform.copy();
         }).dimensions(ux, y, uw, 18).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Paste"), btn -> {
+        addDrawableChild(ButtonWidget.builder(Text.literal("▣"), btn -> {
             if (CosmeticsScreen.clipboardTransform != null) {
                 CosmeticsScreen.clipboardTransform.applyTo(transform);
                 refreshFields();
@@ -181,25 +179,38 @@ public class TransformEditScreen extends Screen {
         }
 
         int aw = (width - 52) / 3, ag = 6;
-        applyButton = ButtonWidget.builder(Text.literal("Apply"), btn -> {
+        applyButton = ButtonWidget.builder(Text.literal("✓"), btn -> {
             applyValues();
             CosmeticManager.getInstance().updateTransform(equipped.cosmetic.id, transform);
         }).dimensions(20, footerTop, aw, 20).build();
-        doneButton = ButtonWidget.builder(Text.literal("Done"), btn -> {
+        doneButton = ButtonWidget.builder(Text.literal("↵"), btn -> {
             applyValues();
             CosmeticManager.getInstance().updateTransform(equipped.cosmetic.id, transform);
             if (client != null) client.setScreen(parent);
         }).dimensions(20 + aw + ag, footerTop, aw, 20).build();
-        resetButton = ButtonWidget.builder(Text.literal("Reset"), btn -> {
+        resetButton = ButtonWidget.builder(Text.literal("↺"), btn -> {
             equipped.cosmetic.defaultTransform.applyTo(transform);
             refreshFields();
         }).dimensions(20 + (aw + ag) * 2, footerTop, aw, 20).build();
     }
 
-    private TextFieldWidget addField(int x, int y, int w, float value) {
-        TextFieldWidget field = new TextFieldWidget(textRenderer, x, y, w, 16, Text.empty());
-        field.setText(String.format("%.2f", value));
-        return addDrawableChild(field);
+    @FunctionalInterface
+    private interface FloatSetter { void set(float value); }
+
+    private SliderWidget addSlider(int x, int y, int w, String label,
+                                   float current, float min, float max, FloatSetter setter) {
+        SliderWidget slider = new SliderWidget(x, y, w, 18,
+                Text.literal(label + ": " + String.format("%.2f", current)),
+                Math.max(0, Math.min(1, (current - min) / (max - min)))) {
+            @Override protected void updateMessage() {
+                float v = (float) (min + value * (max - min));
+                setMessage(Text.literal(label + ": " + String.format("%.2f", v)));
+            }
+            @Override protected void applyValue() {
+                setter.set((float) (min + value * (max - min)));
+            }
+        };
+        return addDrawableChild(slider);
     }
 
     private void addToggle(int x, int y, int w, String label, Runnable action) {
@@ -208,32 +219,19 @@ public class TransformEditScreen extends Screen {
     }
 
     private void applyValues() {
-        transform.offsetX = parse(offsetX, transform.offsetX);
-        transform.offsetY = parse(offsetY, transform.offsetY);
-        transform.offsetZ = parse(offsetZ, transform.offsetZ);
-        transform.rotX = parse(rotX, transform.rotX);
-        transform.rotY = parse(rotY, transform.rotY);
-        transform.rotZ = parse(rotZ, transform.rotZ);
-        transform.scaleX = parse(scaleX, transform.scaleX);
-        transform.scaleY = parse(scaleY, transform.scaleY);
-        transform.scaleZ = parse(scaleZ, transform.scaleZ);
-    }
-
-    private float parse(TextFieldWidget f, float fallback) {
-        try { return Float.parseFloat(f.getText().trim()); }
-        catch (Exception ignored) { return fallback; }
+        // SliderWidget applies each value immediately; retained for existing action handlers.
     }
 
     private void refreshFields() {
-        offsetX.setText(String.format("%.2f", transform.offsetX));
-        offsetY.setText(String.format("%.2f", transform.offsetY));
-        offsetZ.setText(String.format("%.2f", transform.offsetZ));
-        rotX.setText(String.format("%.2f", transform.rotX));
-        rotY.setText(String.format("%.2f", transform.rotY));
-        rotZ.setText(String.format("%.2f", transform.rotZ));
-        scaleX.setText(String.format("%.2f", transform.scaleX));
-        scaleY.setText(String.format("%.2f", transform.scaleY));
-        scaleZ.setText(String.format("%.2f", transform.scaleZ));
+        offsetX.setValue((transform.offsetX + 16) / 32.0);
+        offsetY.setValue((transform.offsetY + 16) / 32.0);
+        offsetZ.setValue((transform.offsetZ + 16) / 32.0);
+        rotX.setValue((transform.rotX + 180) / 360.0);
+        rotY.setValue((transform.rotY + 180) / 360.0);
+        rotZ.setValue((transform.rotZ + 180) / 360.0);
+        scaleX.setValue((transform.scaleX - 0.05) / 2.95);
+        scaleY.setValue((transform.scaleY - 0.05) / 2.95);
+        scaleZ.setValue((transform.scaleZ - 0.05) / 2.95);
     }
 
     @Override
