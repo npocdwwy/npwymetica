@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 public class NpwymeticaClient implements ClientModInitializer {
@@ -21,22 +22,21 @@ public class NpwymeticaClient implements ClientModInitializer {
 
         CosmeticManager.getInstance().loadCosmetics();
 
+        KeyBinding.Category category = KeyBinding.Category.create(
+                Identifier.of(Npwymetica.MOD_ID, "main")
+        );
         openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.npwymetica.open_menu",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_RIGHT_SHIFT,
-                "category.npwymetica"
+                category
         ));
 
-        // Persist pending cosmetic changes even when the game closes before the
-        // 400 ms debounce window has elapsed.
         ClientLifecycleEvents.CLIENT_STOPPING.register(client ->
                 CosmeticManager.getInstance().flushSync(true));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            // Light sync: debounced flush of equipped.json
             CosmeticManager.getInstance().tickSync();
-
             while (openMenuKey.wasPressed()) {
                 if (client.player != null) {
                     client.setScreen(new CosmeticsScreen());

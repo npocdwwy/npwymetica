@@ -107,6 +107,20 @@ public final class PerFaceCubeRenderer {
         matrices.pop();
     }
 
+
+    /**
+     * Queue-compatible entry point. The queued command provides an immutable
+     * matrix entry, so copy it into a temporary stack before reusing the
+     * existing cube tessellation routine.
+     */
+    public static void render(ModelCube cube, MatrixStack.Entry entry, VertexConsumer buffer,
+                              int light, int overlay, float alpha, float lodScale) {
+        MatrixStack matrices = new MatrixStack();
+        matrices.peek().getPositionMatrix().set(entry.getPositionMatrix());
+        matrices.peek().getNormalMatrix().set(entry.getNormalMatrix());
+        render(cube, matrices, buffer, light, overlay, alpha, lodScale);
+    }
+
     /** Resolve face UV to normalized [u1,v1,u2,v2]. */
     private static float[] uv(float[] faceUV, ModelCube cube, Direction dir, float texW, float texH) {
         if (faceUV != null && faceUV.length >= 4) {
