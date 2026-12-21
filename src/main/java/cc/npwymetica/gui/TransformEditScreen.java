@@ -100,7 +100,7 @@ public class TransformEditScreen extends Screen {
         int cols = width < 430 ? 3 : 4;
         int gap = 4;
         int bw = (width - 40 - gap * (cols - 1)) / cols;
-        presetLabelY = y;
+        presetLabelY = y + scrollOffset;
         int i = 0;
         for (var entry : presets.entrySet()) {
             if (i >= count) break;
@@ -259,11 +259,11 @@ public class TransformEditScreen extends Screen {
 
         int y = contentTop + 12 - scrollOffset;
         drawSection(context, "OFFSET  (blocks)", y);
-        drawAxes(context, y + 13);
+        drawAxes(context, y + 1);
         drawSection(context, "ROTATION  (degrees)", y + 48);
-        drawAxes(context, y + 61);
+        drawAxes(context, y + 49);
         drawSection(context, "SCALE", y + 96);
-        drawAxes(context, y + 109);
+        drawAxes(context, y + 97);
         context.drawTextWithShadow(textRenderer, "PRESETS", 20, presetLabelY - scrollOffset - 12, 0xFF88CCFF);
         context.drawTextWithShadow(textRenderer, "Scroll here to reach more controls", 20,
                 height - 42, 0xFF999999);
