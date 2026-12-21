@@ -33,26 +33,29 @@ public final class PlayerPreview {
                                    int size, float yawOffset, float pitchOffset, float tickDelta) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.player == null) return;
+
         ClientPlayerEntity player = client.player;
-        float oldYaw = player.getYaw();
-        float oldPitch = player.getPitch();
-        float oldBodyYaw = player.getBodyYaw();
-        float oldHeadYaw = player.getHeadYaw();
-        try {
-            float yaw = oldYaw + yawOffset;
-            player.setYaw(yaw);
-            player.setBodyYaw(oldBodyYaw + yawOffset);
-            player.setHeadYaw(oldHeadYaw + yawOffset);
-            player.setPitch(Math.max(-85.0f, Math.min(85.0f, oldPitch + pitchOffset)));
-            float centerX = (x1 + x2) * 0.5f;
-            float centerY = (y1 + y2) * 0.5f;
-            InventoryScreen.drawEntity(context, x1, y1, x2, y2, size, 0.0625f, centerX, centerY, player);
-        } finally {
-            player.setYaw(oldYaw);
-            player.setPitch(oldPitch);
-            player.setBodyYaw(oldBodyYaw);
-            player.setHeadYaw(oldHeadYaw);
+        var renderState = client.getEntityRenderDispatcher().getAndUpdateRenderState(player, tickDelta);
+        if (renderState instanceof net.minecraft.client.render.entity.state.LivingEntityRenderState livingState) {
+            // InventoryScreen's legacy helper derives rotation from the cursor.
+            // Set the extracted render state directly so the preview has its own rotation.
+            livingState.bodyYaw = 180.0f + yawOffset;
+            livingState.relativeHeadYaw = 0.0f;
+            livingState.pitch = 0.0f;
         }
+
+        // Keep the vanilla GUI orientation correction, then pitch the entire model.
+        org.joml.Quaternionf rotation = new org.joml.Quaternionf()
+                .rotateZ((float) Math.PI)
+                .rotateX((float) Math.toRadians(pitchOffset));
+        context.addEntity(
+                renderState,
+                (float) size,
+                new org.joml.Vector3f(0.0f, 0.0625f, 0.0f),
+                rotation,
+                null,
+                x1, y1, x2, y2
+        );
     }
 
     public static void drawLiving(DrawContext context, int x, int y, int size,
