@@ -117,6 +117,20 @@ public final class BlockbenchModelLoader {
             for (JsonElement el : root.getAsJsonArray("cubes")) {
                 JsonObject c = el.getAsJsonObject();
                 ModelCube cube = new ModelCube();
+                if (c.has("name")) cube.name = c.get("name").getAsString();
+                if (c.has("uuid")) cube.uuid = c.get("uuid").getAsString();
+                if (c.has("origin")) {
+                    JsonArray origin = c.getAsJsonArray("origin");
+                    cube.originX = origin.get(0).getAsFloat();
+                    cube.originY = origin.get(1).getAsFloat();
+                    cube.originZ = origin.get(2).getAsFloat();
+                }
+                if (c.has("rotation")) {
+                    JsonArray rotation = c.getAsJsonArray("rotation");
+                    cube.rotX = rotation.get(0).getAsFloat();
+                    cube.rotY = rotation.get(1).getAsFloat();
+                    cube.rotZ = rotation.get(2).getAsFloat();
+                }
                 if (c.has("from")) {
                     JsonArray from = c.getAsJsonArray("from");
                     cube.fromX = from.get(0).getAsFloat();
