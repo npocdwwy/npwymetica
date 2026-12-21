@@ -37,8 +37,8 @@
       ],
       "name": "left_wing",
       "origin": [
-        0,
-        0,
+        -3,
+        2,
         0
       ]
     },
@@ -63,8 +63,8 @@
       ],
       "name": "left_wing",
       "origin": [
-        0,
-        0,
+        -3,
+        2,
         0
       ]
     },
@@ -89,8 +89,8 @@
       ],
       "name": "left_wing",
       "origin": [
-        0,
-        0,
+        -3,
+        2,
         0
       ]
     },
@@ -115,8 +115,8 @@
       ],
       "name": "right_wing",
       "origin": [
-        0,
-        0,
+        3,
+        2,
         0
       ]
     },
@@ -141,8 +141,8 @@
       ],
       "name": "right_wing",
       "origin": [
-        0,
-        0,
+        3,
+        2,
         0
       ]
     },
@@ -167,8 +167,8 @@
       ],
       "name": "right_wing",
       "origin": [
-        0,
-        0,
+        3,
+        2,
         0
       ]
     }
@@ -176,7 +176,7 @@
   "animations": [
     {
       "name": "flap",
-      "length": 1.2,
+      "length": 0.8,
       "loop": "loop",
       "animators": {
         "left_wing": {
@@ -189,31 +189,31 @@
                 {
                   "x": 0,
                   "y": 0,
-                  "z": -24
+                  "z": -55
                 }
               ]
             },
             {
               "channel": "rotation",
-              "time": 0.6,
+              "time": 0.4,
               "interpolation": "linear",
               "data_points": [
                 {
                   "x": 0,
                   "y": 0,
-                  "z": 24
+                  "z": 55
                 }
               ]
             },
             {
               "channel": "rotation",
-              "time": 1.2,
+              "time": 0.8,
               "interpolation": "linear",
               "data_points": [
                 {
                   "x": 0,
                   "y": 0,
-                  "z": -24
+                  "z": -55
                 }
               ]
             }
@@ -229,31 +229,31 @@
                 {
                   "x": 0,
                   "y": 0,
-                  "z": 24
+                  "z": 55
                 }
               ]
             },
             {
               "channel": "rotation",
-              "time": 0.6,
+              "time": 0.4,
               "interpolation": "linear",
               "data_points": [
                 {
                   "x": 0,
                   "y": 0,
-                  "z": -24
+                  "z": -55
                 }
               ]
             },
             {
               "channel": "rotation",
-              "time": 1.2,
+              "time": 0.8,
               "interpolation": "linear",
               "data_points": [
                 {
                   "x": 0,
                   "y": 0,
-                  "z": 24
+                  "z": 55
                 }
               ]
             }
