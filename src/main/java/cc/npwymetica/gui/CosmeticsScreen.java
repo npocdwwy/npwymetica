@@ -276,10 +276,10 @@ public class CosmeticsScreen extends Screen {
                 Math.max(96, this.height - contentTop - 48));
 
         context.fill(panelX, panelY, panelX + panelW, panelY + panelH, 0xCC101018);
-        context.fill(panelX, panelY, panelX + panelW, panelY + 1, 0xFF7A6AFF);
-        context.fill(panelX, panelY + panelH - 1, panelX + panelW, panelY + panelH, 0xFF7A6AFF);
-        context.fill(panelX, panelY, panelX + 1, panelY + panelH, 0xFF7A6AFF);
-        context.fill(panelX + panelW - 1, panelY, panelX + panelW, panelY + panelH, 0xFF7A6AFF);
+        context.fill(panelX, panelY, panelX + panelW, panelY + 1, 0xFF83DDF2);
+        context.fill(panelX, panelY + panelH - 1, panelX + panelW, panelY + panelH, 0xFF83DDF2);
+        context.fill(panelX, panelY, panelX + 1, panelY + panelH, 0xFF83DDF2);
+        context.fill(panelX + panelW - 1, panelY, panelX + panelW, panelY + panelH, 0xFF83DDF2);
         context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("Player"),
                 panelX + panelW / 2, panelY + 4, 0xFFFFFF);
 
@@ -291,7 +291,7 @@ public class CosmeticsScreen extends Screen {
             Cosmetic cos = manager.getCosmetic(previewId);
             if (cos != null) {
                 context.drawCenteredTextWithShadow(this.textRenderer, Text.literal(cos.getDisplayName()),
-                        panelX + panelW / 2, panelY + panelH - 14, 0x88FFCC);
+                        panelX + panelW / 2, panelY + panelH - 14, 0xFFB5EEFF);
             }
         }
     }
