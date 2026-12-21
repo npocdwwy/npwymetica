@@ -19,9 +19,9 @@ public class TransformEditScreen extends Screen {
     private final EquippedCosmetic equipped;
     private final Transform transform;
 
-    private SliderWidget offsetX, offsetY, offsetZ;
-    private SliderWidget rotX, rotY, rotZ;
-    private SliderWidget scaleX, scaleY, scaleZ;
+    private TransformSlider offsetX, offsetY, offsetZ;
+    private TransformSlider rotX, rotY, rotZ;
+    private TransformSlider scaleX, scaleY, scaleZ;
 
     private int previewTop, previewBottom, contentTop, footerTop;
     private int scrollOffset, maxScroll, contentBottom, presetLabelY;
@@ -89,9 +89,9 @@ public class TransformEditScreen extends Screen {
             @Override protected void applyValue() {
                 float s = (float) (0.05 + value * 2.95);
                 transform.scaleX = transform.scaleY = transform.scaleZ = s;
-                scaleX.setValue((s - 0.05) / 2.95);
-                scaleY.setValue((s - 0.05) / 2.95);
-                scaleZ.setValue((s - 0.05) / 2.95);
+                scaleX.setNormalizedValue((s - 0.05) / 2.95);
+                scaleY.setNormalizedValue((s - 0.05) / 2.95);
+                scaleZ.setNormalizedValue((s - 0.05) / 2.95);
             }
         });
         y += 26;
@@ -195,12 +195,24 @@ public class TransformEditScreen extends Screen {
         }).dimensions(12 + (aw + ag) * 2, footerTop, aw, 20).build();
     }
 
+    private static class TransformSlider extends SliderWidget {
+        TransformSlider(int x, int y, int width, int height, Text message, double value) {
+            super(x, y, width, height, message, value);
+        }
+
+        public void setNormalizedValue(double value) {
+            super.setNormalizedValue(Math.max(0.0, Math.min(1.0, value)));
+            updateMessage();
+            applyValue();
+        }
+    }
+
     @FunctionalInterface
     private interface FloatSetter { void set(float value); }
 
-    private SliderWidget addSlider(int x, int y, int w, String label,
+    private TransformSlider addSlider(int x, int y, int w, String label,
                                    float current, float min, float max, FloatSetter setter) {
-        SliderWidget slider = new SliderWidget(x, y, w, 18,
+        TransformSlider slider = new TransformSlider(x, y, w, 18,
                 Text.literal(label + ": " + String.format("%.2f", current)),
                 Math.max(0, Math.min(1, (current - min) / (max - min)))) {
             @Override protected void updateMessage() {
