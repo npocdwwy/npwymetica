@@ -201,6 +201,11 @@ public class TransformEditScreen extends Screen {
             super(x, y, width, height, message, value);
         }
 
+        @Override
+        protected void applyValue() {
+            // Concrete sliders override this to update their associated transform value.
+        }
+
         public void setNormalizedValue(double value) {
             super.setValue(Math.max(0.0, Math.min(1.0, value)));
             updateMessage();
