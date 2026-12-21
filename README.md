@@ -1,0 +1,470 @@
+# Npwymetica
+
+**Mod client-only (Fabric)** cho Minecraft **1.21.11** – hệ thống cosmetics 3D cục bộ (mũ, cánh, phụ kiện tải từ file JSON / Blockbench) và tùy chỉnh giao diện, **không cần login, không cần server**.
+
+**Nhà phát triển / Tác giả:** `npoc_dwy`
+
+| Thuộc tính | Thông tin |
+|---|---|
+| **Mod ID** | `npwymetica` |
+| **Phiên bản Mod** | `1.0.1` (JAR build: `npwymetica-1.0.1.jar`) |
+| **Môi trường** | Client only |
+| **Minecraft** | `1.21.11` |
+| **Fabric Loader** | `≥ 0.18.0` (Khuyến nghị `0.20.1`) |
+| **Fabric API** | `0.141.7+1.21.11` |
+| **Mod Menu** | Không tích hợp API cấu hình trong phiên bản source này |
+| **Java** | `21+` |
+| **Phím mở menu** | **Right Shift** |
+| **License** | MIT |
+
+---
+
+## Mục lục
+
+1. [Tính năng & Giao diện](#1-tính-năng--giao-diện)
+2. [Yêu cầu & Phiên bản](#2-yêu-cầu--phiên-bản)
+3. [Cài đặt & Build từ source](#3-cài-đặt--build-từ-source)
+4. [Đường dẫn file quan trọng](#4-đường-dẫn-file-quan-trọng)
+5. [Dùng trong game & Cấu hình (Mod Menu)](#5-dùng-trong-game--cấu-hình-mod-menu)
+6. [Làm model – định dạng JSON đơn giản](#6-làm-model--định-dạng-json-đơn-giản)
+7. [Làm model – Blockbench (`.bbmodel`) & Plugin](#7-làm-model--blockbench-bbmodel--plugin)
+8. [Animation & Molang](#8-animation--molang)
+9. [Texture & Emissive Map](#9-texture--emissive-map)
+10. [Điểm gắn (attachPoint)](#10-điểm-gắn-attachpoint)
+11. [Transform & Preset](#11-transform--preset)
+12. [Glow / Cull / LOD](#12-glow--cull--lod)
+13. [Profile Packs & Backup](#13-profile-packs--backup)
+14. [Ví dụ có sẵn](#14-ví-dụ-có-sẵn)
+15. [Cấu trúc source code & GUI Textures](#15-cấu-trúc-source-code--gui-textures)
+16. [Xử lý sự cố](#16-xử-lý-sự-cố)
+
+---
+
+## 1. Tính năng & Giao diện
+
+### Cosmetics 3D
+- Mở menu cosmetics bằng **Right Shift**.
+- **Preview 3D trực tiếp:** Panel phải vẽ **full player skin** (client player) + các cosmetics đang equip.
+- Equip / Unequip từng model; chỉnh **Offset / Rotation / Scale** (có sẵn preset: Hat, Wings, Scale…).
+- Hỗ trợ **JSON đơn giản** và **Blockbench `.bbmodel`**.
+- **Animation Blockbench:** `loop` / `once` / `hold`, hỗ trợ `position`, `rotation`, `scale`, biểu thức **Molang đơn giản** và **Per-bone animation**.
+- **Texture từ thư mục config:** Đặt `.png` cạnh model, **không cần rebuild jar**. Hỗ trợ per-face UV và **Emissive map** (phát sáng từng vùng).
+- **Glow** (fullbright), **Cull** (culling mặt sau), **LOD** (giảm chi tiết khi xa).
+- Tự lưu equipped + transform + animation (sync nhẹ, debounce ~400ms).
+
+### Tương thích GUI & Hiệu năng
+- Menu cosmetics là một `Screen` riêng, mở bằng phím **Right Shift**.
+- Source hiện tại không chứa `BackgroundHook`, hệ thống background tùy chỉnh hoặc trang cấu hình Mod Menu; các mô tả này không áp dụng cho bản source này.
+
+> **Lưu ý:** Cosmetics chỉ render cho người chơi local; mod hiện chưa đồng bộ cosmetic sang người chơi khác.
+
+---
+
+## 2. Yêu cầu & Phiên bản
+
+Các phiên bản được cấu hình trong `gradle.properties`:
+
+| Thành phần | Phiên bản |
+|---|---|
+| **Minecraft** | `1.21.11` |
+| **Fabric Loader** | `0.20.1` (Tối thiểu `≥ 0.18.0`) |
+| **Fabric API** | `0.141.7+1.21.11` |
+| **Mod Menu** | Không bắt buộc; chưa có tích hợp Configure |
+| **Java** | `21+` |
+| **Mod** | `1.0.1` |
+
+---
+
+## 3. Cài đặt & Build từ source
+
+### Người chơi (Chỉ dùng mod)
+
+1. Cài [Fabric Loader](https://fabricmc.net/use/installer/) cho Minecraft **1.21.11**.
+2. Đặt **Fabric API** vào thư mục `.minecraft/mods/`.
+3. Đặt file JAR của **Npwymetica** (`npwymetica-x.x.x.jar`) vào `.minecraft/mods/`.
+4. Chạy game → nhấn **Right Shift**.
+5. Thêm model vào thư mục cosmetics (xem [§4](#4-đường-dẫn-file-quan-trọng)).
+
+### Developer (Build từ source)
+
+Project sử dụng **Java 21** và **Fabric Loom**. Gradle Wrapper đã có sẵn – không cần cài Gradle toàn cục.
+
+```bash
+# Trong thư mục project
+./gradlew genSources
+./gradlew runClient
+```
+
+Build file JAR:
+
+```bash
+./gradlew build
+# File JAR mặc định nằm ở: build/libs/npwymetica-1.0.1.jar
+```
+
+---
+
+## 4. Đường dẫn file quan trọng
+
+Tất cả path bên dưới tính từ thư mục `.minecraft` (hoặc thư mục instance của launcher).
+
+| Mục đích | Đường dẫn |
+|---|---|
+| **Thư mục cosmetics (đặt model vào đây)** | `config/npwymetica/cosmetics/` |
+| File model JSON | `config/npwymetica/cosmetics/<tên>.json` |
+| File Blockbench | `config/npwymetica/cosmetics/<tên>.bbmodel` |
+| Texture cạnh model | `config/npwymetica/cosmetics/<tên>.png` |
+| Emissive map (phát sáng vùng) | `config/npwymetica/cosmetics/<tên>_e.png` |
+| Dữ liệu đang equip (tự sinh) | `config/npwymetica/equipped.json` |
+| Profile packs | `config/npwymetica/packs/<id>.json` |
+| Backup tự động (~20 bản) | `config/npwymetica/backups/equipped_*.json` |
+| Ví dụ trong source | `example_cosmetics/` |
+
+### Cây thư mục khuyến nghị
+
+```text
+.minecraft/
+└── config/
+    └── npwymetica/
+        ├── equipped.json            ← tự tạo, đừng sửa tay nếu không cần
+        ├── packs/                   ← các profile pack đã lưu
+        ├── backups/                 ← backup tự động khi reload
+        └── cosmetics/               ← BẠN ĐẶT FILE MODEL VÀO ĐÂY
+            ├── crown.json
+            ├── crown.png
+            ├── angel_wings.json
+            ├── my_hat.bbmodel
+            ├── my_hat.png
+            └── my_hat_e.png
+```
+
+> Sau khi thêm/sửa file: trong menu cosmetics bấm **Reload Models**.
+
+---
+
+## 5. Dùng trong game
+
+### Phím & Thao tác Menu Cosmetics
+
+| Thao tác | Cách làm |
+|---|---|
+| Mở menu | **Right Shift** |
+| Equip / Unequip | Bấm tên cosmetic |
+| Chỉnh vị trí | Nút **Pos** → Offset / Rot / Scale + Preset |
+| Đổi animation | Nút **Anim: …** (cycle qua các clip) |
+| Xem trước 3D | Panel bên phải (Full player skin + cosmetics) hoặc nút **View** |
+| Nạp lại model | **Reload Models** |
+| Bật Glow / Cull / LOD | Trong màn **Pos** |
+| Quản lý Pack / Backup | Nút **Packs** hoặc **Backup** |
+
+### Mod Menu
+
+Phiên bản source này chưa triển khai `ModMenuApi` hoặc màn hình Configure. Cài Mod Menu không bổ sung trang cấu hình Npwymetica; hãy dùng phím **Right Shift** để mở menu cosmetics.
+
+---
+
+## 6. Làm model – định dạng JSON đơn giản
+
+Phù hợp cho model ít khối, không cần animation phức tạp.
+
+### Mẫu tối thiểu
+
+```json
+{
+  "id": "crown",
+  "name": "Golden Crown",
+  "type": "HAT",
+  "attachPoint": "HEAD",
+  "texture": "minecraft:textures/block/gold_block.png",
+  "defaultTransform": {
+    "offsetX": 0,
+    "offsetY": 8,
+    "offsetZ": 0,
+    "rotX": 0,
+    "rotY": 0,
+    "rotZ": 0,
+    "scaleX": 1,
+    "scaleY": 1,
+    "scaleZ": 1
+  },
+  "cubes": [
+    {
+      "from": [-5, 0, -5],
+      "to": [5, 2, 5],
+      "uv": [0, 0],
+      "textureSize": [16, 16]
+    }
+  ]
+}
+```
+
+### Các trường
+
+| Trường | Bắt buộc | Mô tả |
+|---|---|---|
+| `id` | Khuyến nghị | ID duy nhất (mặc định = tên file) |
+| `name` | Không | Tên hiển thị trong menu |
+| `type` | Không | `HAT`, `WINGS`, `OTHER`… (gợi ý phân loại) |
+| `attachPoint` | Không | Xem [§10](#10-điểm-gắn-attachpoint) – mặc định `HEAD` |
+| `texture` | Không | `namespace:path` hoặc tên file; ưu tiên `.png` cạnh model |
+| `defaultTransform` | Không | Offset / xoay / scale mặc định khi equip |
+| `cubes` | Có | Danh sách khối |
+| `glow` | Không | `true` = fullbright |
+| `cull` | Không | `true` = ẩn mặt sau |
+| `lodDistance` | Không | Khoảng cách LOD (block), `0` = tắt |
+| `lodSimplify` | Không | `true` = thu nhỏ khi xa |
+
+### Mỗi cube
+
+| Trường | Mô tả |
+|---|---|
+| `from` | `[x, y, z]` góc nhỏ (đơn vị pixel model, 16 = 1 block) |
+| `to` | `[x, y, z]` góc lớn |
+| `uv` | `[u, v]` gốc UV kiểu box |
+| `textureSize` | `[width, height]` kích thước texture |
+
+---
+
+## 7. Làm model – Blockbench (`.bbmodel`) & Plugin
+
+### Quy trình thủ công
+
+1. Mở [Blockbench](https://www.blockbench.net/).
+2. Tạo project **Generic Model** (hoặc Free Model) – không bắt buộc Bedrock/Java entity.
+3. Đặt **Resolution** texture (ví dụ 32×32, 64×64).
+4. Tạo **cubes / groups**, chỉnh UV (Box UV hoặc per-face).
+5. *(Tùy chọn)* Thêm **Animation** – xem [§8](#8-animation--molang).
+6. **File → Save Project** → lưu `ten_model.bbmodel`.
+7. Xuất hoặc lưu texture thành `ten_model.png` (cùng tên).
+8. Copy cả hai file vào `.minecraft/config/npwymetica/cosmetics/`.
+9. Trong game → **Reload Models** → Equip.
+
+### Dùng Plugin Blockbench (Khuyến nghị)
+
+Xem thư mục `blockbench_plugin/` trong source:
+1. Mở **Blockbench → Plugins → Load from file** → chọn `npwymetica_export.js`.
+2. **File → Export → Export for Npwymetica**.
+3. Copy `.bbmodel` + `.png` (và `_e.png` nếu có) vào `config/npwymetica/cosmetics/`.
+
+### Metadata `npwymetica`
+
+Mở file `.bbmodel` bằng trình soạn thảo văn bản (định dạng JSON), thêm object:
+
+```json
+"npwymetica": {
+  "id": "my_hat",
+  "name": "My Cool Hat",
+  "type": "HAT",
+  "attachPoint": "HEAD",
+  "defaultAnimation": "idle",
+  "defaultTransform": {
+    "offsetY": 8
+  },
+  "glow": false,
+  "cull": false,
+  "lodDistance": 48,
+  "lodSimplify": true
+}
+```
+
+### Hierarchy / Pivot & Giới hạn tương thích
+
+Mỗi element Blockbench giữ `origin` (pivot), `rotation`, `name`, `uuid`. Mod tạo `ModelPart` con theo pivot/rotation này để cánh và phụ kiện nhiều mảnh căn đúng hơn.
+
+* **Giới hạn hiện tại:** Outliner/group hierarchy lồng nhau từ Blockbench chưa được dựng đầy đủ thành cây bone lồng nhau; các cube vẫn được dựng thành phần tử con trực tiếp của model root. Do đó, animation nhắm trực tiếp UUID hoặc tên của cube sẽ hoạt động tốt nhất.
+
+---
+
+## 8. Animation & Molang
+
+### Cách tạo trong Blockbench
+
+1. Mở panel **Animate** → **Add Animation** → đặt tên (ví dụ `idle`, `flap`).
+2. Chọn bone / group / root → thêm keyframe (**Position**, **Rotation**, **Scale**).
+3. Chọn **Loop**: `loop` | `once` | `hold`.
+4. Lưu project (`.bbmodel`).
+
+### Hỗ trợ của Mod
+
+| Thành phần | Hỗ trợ |
+|---|---|
+| **Channel** | `position`, `rotation`, `scale` |
+| **Loop** | `loop`, `once`, `hold` |
+| **Nội suy** | `linear`, `step` (khác → coi như linear) |
+| **Per-bone animation** | Khi có nhiều animator, mod apply **từng xương** lên `ModelPart` con (`uuid`/`name`). Nếu chỉ có 1 animator, mod apply lên toàn bộ model (root). |
+
+### Molang đơn giản
+
+Keyframe dạng chuỗi (string) hỗ trợ: số, toán tử `+ - * /`, `math.sin`, `math.cos`, `math.abs`, `query.anim_time`, `pi`. (Các chuỗi Molang quá phức tạp sẽ fallback về `0`).
+
+Ví dụ:
+```text
+"math.sin(query.anim_time * 90) * 5"
+```
+
+### Gợi ý animation
+
+| Hiệu ứng | Gợi ý |
+|---|---|
+| Mũ nhún nhẹ | Position Y: `0 → 1 → 0`, loop ~2s |
+| Cánh vỗ | Rotation Z (hoặc X) ±10–20°, loop |
+| Xoay chậm | Rotation Y tăng dần, loop dài |
+
+---
+
+## 9. Texture & Emissive Map
+
+### Thứ tự ưu tiên texture
+
+1. **File `.png` cạnh model** trong `config/npwymetica/cosmetics/` (load động, không rebuild).
+2. Trường `"texture": "namespace:path"` trong JSON.
+3. Fallback resource mod: `assets/npwymetica/textures/cosmetics/<id>.png`.
+
+> Nếu texture được nhúng base64 trong `.bbmodel`, lần load đầu mod sẽ tự động **xuất ra file `.png`** cạnh model để bạn dễ tùy chỉnh.
+
+### Emissive map (phát sáng từng vùng)
+
+Đặt file ảnh emissive ngay cạnh model:
+
+```text
+config/npwymetica/cosmetics/
+  my_hat.png
+  my_hat_e.png        # hoặc my_hat_emissive.png / my_hat_glow.png
+```
+
+Mod sẽ render pass thứ 2 dạng fullbright với map emissive (vùng màu đen = không phát sáng).
+
+---
+
+## 10. Điểm gắn (attachPoint)
+
+| Giá trị | Gắn vào |
+|---|---|
+| `HEAD` | Đầu (xoay theo góc nhìn) |
+| `BODY` | Thân |
+| `LEFT_ARM` | Tay trái |
+| `RIGHT_ARM` | Tay phải |
+| `LEFT_LEG` | Chân trái |
+| `RIGHT_LEG` | Chân phải |
+| `CAPE` | Vùng cape (theo thân) |
+
+*Mẹo:* Mũ → `HEAD` + `offsetY` khoảng `6`–`10`. Cánh → `BODY` + `offsetZ` dương nhẹ và `cull: false`.
+
+---
+
+## 11. Transform & Preset
+
+| Trường | Đơn vị | Ý nghĩa |
+|---|---|---|
+| `offsetX/Y/Z` | pixel model (16 = 1 block) | Dịch chuyển |
+| `rotX/Y/Z` | độ | Xoay |
+| `scaleX/Y/Z` | hệ số | Thu phóng (Scale) |
+
+**Các preset có sẵn trong màn Pos:** `Model Default`, `Hat`, `Hat High`, `Wings Back`, `Wings Wide`, `Shoulder L`, `Shoulder R`, `Cape`, `Scale 0.5`, `Scale 1.5`, `Zero`.
+
+---
+
+## 12. Glow / Cull / LOD
+
+Có thể cấu hình trong JSON / metadata `npwymetica` hoặc bật/tắt trực tiếp trong màn **Pos**:
+
+```json
+"glow": true,
+"cull": false,
+"lodDistance": 48,
+"lodSimplify": true
+```
+
+| Flag | Ý nghĩa |
+|---|---|
+| `glow` | Fullbright – không phụ thuộc ánh sáng môi trường |
+| `cull` | `true` = ẩn mặt sau; `false` = hiện cả 2 mặt (khuyên dùng cho cánh mỏng) |
+| `lodDistance` | Khoảng cách (block) bắt đầu LOD; `0` = tắt |
+| `lodSimplify` | `true` = thu nhỏ khi xa; `false` = ẩn hẳn khi quá xa |
+
+---
+
+## 13. Profile Packs & Backup
+
+Mod hỗ trợ lưu cấu hình cosmetics thành từng bộ (pack) và tự động sao lưu:
+
+- **Packs:** `config/npwymetica/packs/<id>.json` (lưu trạng thái equipped + transform + anim + flags).
+- **Backup:** `config/npwymetica/backups/equipped_*.json` (tự động giữ ~20 bản gần nhất).
+
+Trong menu: mở **Packs** để *Save current as pack* / *Apply pack* / *Restore backup*. Bấm **Backup** trên menu chính hoặc mod sẽ tự động backup mỗi khi **Reload**.
+
+---
+
+## 14. Ví dụ có sẵn
+
+Trong thư mục `example_cosmetics/` của source:
+
+| File | Mô tả |
+|---|---|
+| `crown.json` | Mũ vàng đơn giản (JSON cubes) |
+| `angel_wings.json` | Cánh gắn `BODY` |
+| `blockbench_hat.bbmodel` | Mũ Blockbench + animation loop ~2s |
+
+Copy các file này vào `config/npwymetica/cosmetics/` rồi bấm **Reload Models**.
+
+---
+
+## 15. Cấu trúc source code & GUI Textures
+
+```text
+Npwymetica/
+├── build.gradle
+├── gradle.properties              # Minecraft / Yarn / Fabric versions
+├── gradlew                        # Gradle wrapper
+├── blockbench_plugin/             # Plugin xuất model (npwymetica_export.js)
+├── example_cosmetics/             # Model mẫu
+├── src/main/java/cc/npwymetica/
+│   ├── Npwymetica.java
+│   ├── client/NpwymeticaClient.java
+│   ├── cosmetic/
+│   │   ├── animation/             # AnimClip, AnimChannel, Keyframe
+│   │   ├── BlockbenchModelLoader.java
+│   │   ├── CosmeticModelBuilder.java
+│   │   ├── DynamicTextureHelper.java
+│   │   ├── CosmeticManager.java
+│   │   ├── TransformPresets.java
+│   │   └── RenderFlags.java
+│   ├── gui/
+│   │   ├── CosmeticsScreen.java
+│   │   └── TransformEditScreen.java
+│   ├── mixin/PlayerRendererMixin.java
+│   └── render/
+│       ├── CosmeticFeatureRenderer.java
+│       └── PerFaceCubeRenderer.java
+└── src/main/resources/
+    ├── fabric.mod.json
+    └── assets/npwymetica/
+        ├── icon.png
+        ├── lang/
+        └── textures/gui/
+            ├── panel.png, button.png, button_hover.png
+            └── slot_hat.png, slot_wings.png, slot_other.png
+```
+
+---
+
+## 16. Xử lý sự cố
+
+| Triệu chứng | Cách xử lý |
+|---|---|
+| Không thấy model trong menu | Kiểm tra đường dẫn `config/npwymetica/cosmetics/`, đuôi `.json` / `.bbmodel`, bấm **Reload Models** |
+| Model trắng / thiếu texture | Đặt `<id>.png` cạnh file model; hoặc ghi đúng `"texture": "minecraft:..."` |
+| Model lệch chỗ | Mở **Pos** → chọn preset **Hat** / **Wings Back** hoặc chỉnh offset |
+| Animation không chạy | Kiểm tra `.bbmodel` có `animations`; chọn clip bằng nút **Anim** |
+| Cánh chỉ thấy 1 mặt | Tắt **Cull** (`cull: false`) |
+| Muốn phát sáng | Bật **Glow** hoặc thêm file `<id>_e.png` |
+| Sửa model/texture không đổi | Bấm **Reload Models**; nếu đổi texture, có thể nhấn `F3 + T` |
+| Lỗi build | Đảm bảo dùng **Java 21**; chạy `./gradlew --stop` rồi build lại |
+
+---
+
+## Liên hệ / Đóng góp
+
+- Mod hoàn toàn **client-only**, dữ liệu nằm ở máy cục bộ và không gửi thông tin lên server.
+- License: **MIT** (xem file `LICENSE`).
+- Chia sẻ model cộng đồng: chỉ cần chia sẻ file `.json` / `.bbmodel` + `.png` (và `_e.png` nếu có).

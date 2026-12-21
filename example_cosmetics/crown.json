@@ -1,0 +1,50 @@
+{
+  "id": "crown",
+  "name": "Golden Crown",
+  "type": "HAT",
+  "attachPoint": "HEAD",
+  "texture": "minecraft:textures/block/gold_block.png",
+  "defaultTransform": {
+    "offsetX": 0,
+    "offsetY": 8,
+    "offsetZ": 0,
+    "rotX": 0,
+    "rotY": 0,
+    "rotZ": 0,
+    "scaleX": 1,
+    "scaleY": 1,
+    "scaleZ": 1
+  },
+  "cubes": [
+    {
+      "from": [-5, 0, -5],
+      "to": [5, 2, 5],
+      "uv": [0, 0],
+      "textureSize": [16, 16]
+    },
+    {
+      "from": [-6, 2, -2],
+      "to": [-4, 5, 2],
+      "uv": [0, 0],
+      "textureSize": [16, 16]
+    },
+    {
+      "from": [4, 2, -2],
+      "to": [6, 5, 2],
+      "uv": [0, 0],
+      "textureSize": [16, 16]
+    },
+    {
+      "from": [-2, 2, -6],
+      "to": [2, 5, -4],
+      "uv": [0, 0],
+      "textureSize": [16, 16]
+    },
+    {
+      "from": [-2, 2, 4],
+      "to": [2, 5, 6],
+      "uv": [0, 0],
+      "textureSize": [16, 16]
+    }
+  ]
+}

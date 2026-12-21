@@ -1,0 +1,130 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "free",
+    "box_uv": true
+  },
+  "name": "Blockbench Hat",
+  "resolution": {
+    "width": 32,
+    "height": 32
+  },
+  "elements": [
+    {
+      "name": "brim",
+      "type": "cube",
+      "uuid": "a1b2c3d4-0001-0000-0000-000000000001",
+      "from": [-6, 0, -6],
+      "to": [6, 1, 6],
+      "origin": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "faces": {
+        "north": { "uv": [0, 0, 12, 1], "texture": 0 },
+        "east":  { "uv": [0, 0, 12, 1], "texture": 0 },
+        "south": { "uv": [0, 0, 12, 1], "texture": 0 },
+        "west":  { "uv": [0, 0, 12, 1], "texture": 0 },
+        "up":    { "uv": [0, 0, 12, 12], "texture": 0 },
+        "down":  { "uv": [0, 0, 12, 12], "texture": 0 }
+      },
+      "visibility": true
+    },
+    {
+      "name": "top",
+      "type": "cube",
+      "uuid": "a1b2c3d4-0001-0000-0000-000000000002",
+      "from": [-4, 1, -4],
+      "to": [4, 5, 4],
+      "origin": [0, 1, 0],
+      "rotation": [0, 0, 0],
+      "uv_offset": [0, 13],
+      "faces": {
+        "north": { "uv": [0, 13, 8, 17], "texture": 0 },
+        "east":  { "uv": [0, 13, 8, 17], "texture": 0 },
+        "south": { "uv": [0, 13, 8, 17], "texture": 0 },
+        "west":  { "uv": [0, 13, 8, 17], "texture": 0 },
+        "up":    { "uv": [8, 13, 16, 21], "texture": 0 },
+        "down":  { "uv": [8, 13, 16, 21], "texture": 0 }
+      },
+      "visibility": true
+    }
+  ],
+  "textures": [
+    {
+      "name": "hat",
+      "id": "0",
+      "path": "",
+      "width": 32,
+      "height": 32
+    }
+  ],
+  "animations": [
+    {
+      "uuid": "anim-idle-0001",
+      "name": "idle",
+      "loop": "loop",
+      "length": 2.0,
+      "animators": {
+        "root": {
+          "name": "root",
+          "type": "bone",
+          "keyframes": [
+            {
+              "channel": "rotation",
+              "time": 0.0,
+              "interpolation": "linear",
+              "data_points": [ { "x": "0", "y": "0", "z": "-5" } ]
+            },
+            {
+              "channel": "rotation",
+              "time": 1.0,
+              "interpolation": "linear",
+              "data_points": [ { "x": "0", "y": "0", "z": "5" } ]
+            },
+            {
+              "channel": "rotation",
+              "time": 2.0,
+              "interpolation": "linear",
+              "data_points": [ { "x": "0", "y": "0", "z": "-5" } ]
+            },
+            {
+              "channel": "position",
+              "time": 0.0,
+              "interpolation": "linear",
+              "data_points": [ { "x": "0", "y": "0", "z": "0" } ]
+            },
+            {
+              "channel": "position",
+              "time": 1.0,
+              "interpolation": "linear",
+              "data_points": [ { "x": "0", "y": "1", "z": "0" } ]
+            },
+            {
+              "channel": "position",
+              "time": 2.0,
+              "interpolation": "linear",
+              "data_points": [ { "x": "0", "y": "0", "z": "0" } ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "npwymetica": {
+    "id": "blockbench_hat",
+    "name": "Blockbench Hat",
+    "type": "HAT",
+    "attachPoint": "HEAD",
+    "defaultAnimation": "idle",
+    "defaultTransform": {
+      "offsetX": 0,
+      "offsetY": 8,
+      "offsetZ": 0,
+      "rotX": 0,
+      "rotY": 0,
+      "rotZ": 0,
+      "scaleX": 1,
+      "scaleY": 1,
+      "scaleZ": 1
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "npwymetica",
+  "version": "${version}",
+  "name": "Npwymetica",
+  "description": "Client-only local cosmetics system with custom 3D models, no login required.",
+  "authors": [
+    "Npwymetica"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/npwymetica/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "main": [
+      "cc.npwymetica.Npwymetica"
+    ],
+    "client": [
+      "cc.npwymetica.client.NpwymeticaClient"
+    ]
+  },
+  "mixins": [
+    "npwymetica.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

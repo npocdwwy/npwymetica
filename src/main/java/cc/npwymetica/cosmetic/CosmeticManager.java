@@ -1,0 +1,296 @@
+package cc.npwymetica.cosmetic;
+
+import cc.npwymetica.Npwymetica;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Loads cosmetics and tracks equipped state.
+ * Save is "light sync": dirty-flag + debounced flush (not every click hits disk).
+ */
+public class CosmeticManager {
+    private static CosmeticManager INSTANCE;
+
+    private final Map<String, Cosmetic> available = new LinkedHashMap<>();
+    private final Map<String, EquippedCosmetic> equipped = new LinkedHashMap<>();
+
+    private final Path configDir;
+    private final Path cosmeticsDir;
+    private final Path dataFile;
+    private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
+
+    /** Light sync: mark dirty, flush after delay or on explicit flush. */
+    private volatile boolean dirty = false;
+    private long dirtySinceMs = 0;
+    /** Min interval between disk writes (ms). */
+    private static final long SYNC_DEBOUNCE_MS = 400;
+
+    private CosmeticManager() {
+        configDir = FabricLoader.getInstance().getConfigDir().resolve("npwymetica");
+        cosmeticsDir = configDir.resolve("cosmetics");
+        dataFile = configDir.resolve("equipped.json");
+        try {
+            Files.createDirectories(cosmeticsDir);
+        } catch (IOException e) {
+            Npwymetica.LOGGER.error("Failed to create cosmetics directory", e);
+        }
+    }
+
+    public static CosmeticManager getInstance() {
+        if (INSTANCE == null) {
+            INSTANCE = new CosmeticManager();
+        }
+        return INSTANCE;
+    }
+
+    public void loadCosmetics() {
+        for (Cosmetic cos : available.values()) {
+            cos.modelPart = null;
+        }
+        available.clear();
+        DynamicTextureHelper.clear();
+        try {
+            if (!Files.exists(cosmeticsDir)) {
+                Files.createDirectories(cosmeticsDir);
+            }
+            try (var stream = Files.list(cosmeticsDir)) {
+                stream.filter(p -> {
+                    String name = p.getFileName().toString().toLowerCase();
+                    return name.endsWith(".json") || name.endsWith(".bbmodel");
+                }).sorted().forEach(this::loadSingleCosmetic);
+            }
+            Npwymetica.LOGGER.info("Loaded {} cosmetics", available.size());
+        } catch (IOException e) {
+            Npwymetica.LOGGER.error("Failed to load cosmetics", e);
+        }
+        loadEquippedData();
+    }
+
+    private void loadSingleCosmetic(Path path) {
+        Cosmetic cos = BlockbenchModelLoader.load(path);
+        if (cos == null) {
+            Npwymetica.LOGGER.warn("Skipped invalid model: {}", path.getFileName());
+            return;
+        }
+        cos.recomputePerFaceFlag();
+        available.put(cos.id, cos);
+        Npwymetica.LOGGER.info("Loaded cosmetic: {} ({}) – {} cubes, perFaceUV={}",
+                cos.name, cos.id, cos.cubes.size(), cos.hasPerFaceUV);
+    }
+
+    private float getFloat(JsonObject obj, String key, float def) {
+        return obj.has(key) ? obj.get(key).getAsFloat() : def;
+    }
+
+    private boolean getBool(JsonObject obj, String key, boolean def) {
+        return obj.has(key) ? obj.get(key).getAsBoolean() : def;
+    }
+
+    public void reload() {
+        flushSync(true);
+        try {
+            cc.npwymetica.pack.PackManager.getInstance().backupEquipped();
+        } catch (Exception e) {
+            Npwymetica.LOGGER.warn("Could not back up equipped data before reload", e);
+        }
+        loadCosmetics();
+    }
+
+    /** Reload models and the already-persisted equipped state without overwriting it. */
+    public void reloadFromDisk() {
+        loadCosmetics();
+    }
+
+    public List<Cosmetic> getAllCosmetics() {
+        return new ArrayList<>(available.values());
+    }
+
+    public Cosmetic getCosmetic(String id) {
+        return available.get(id);
+    }
+
+    public boolean isEquipped(String id) {
+        return equipped.containsKey(id);
+    }
+
+    public EquippedCosmetic getEquipped(String id) {
+        return equipped.get(id);
+    }
+
+    public List<EquippedCosmetic> getAllEquipped() {
+        return new ArrayList<>(equipped.values());
+    }
+
+    public void equip(String id) {
+        Cosmetic cos = available.get(id);
+        if (cos == null) return;
+        equipped.put(id, new EquippedCosmetic(cos));
+        markDirty();
+    }
+
+    public void unequip(String id) {
+        equipped.remove(id);
+        markDirty();
+    }
+
+    public void updateTransform(String id, Transform transform) {
+        EquippedCosmetic eq = equipped.get(id);
+        if (eq != null) {
+            transform.applyTo(eq.transform);
+            markDirty();
+        }
+    }
+
+    public void setSelectedAnimation(String id, String animationName) {
+        EquippedCosmetic eq = equipped.get(id);
+        if (eq != null) {
+            eq.selectedAnimation = animationName;
+            markDirty();
+        }
+    }
+
+    public void cycleAnimation(String id) {
+        EquippedCosmetic eq = equipped.get(id);
+        if (eq != null) {
+            eq.cycleAnimation();
+            markDirty();
+        }
+    }
+
+    public void updateFlags(String id, RenderFlags flags) {
+        EquippedCosmetic eq = equipped.get(id);
+        if (eq != null && flags != null) {
+            eq.flags = flags.copy();
+            markDirty();
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Light sync (debounced disk write)
+    // ------------------------------------------------------------------
+
+    private void markDirty() {
+        // Debounce from the most recent edit, not the first edit in a burst.
+        dirtySinceMs = System.currentTimeMillis();
+        dirty = true;
+    }
+
+    /**
+     * Call each client tick (or occasionally). Flushes if dirty long enough.
+     */
+    public void tickSync() {
+        if (!dirty) return;
+        long elapsed = System.currentTimeMillis() - dirtySinceMs;
+        if (elapsed >= SYNC_DEBOUNCE_MS) {
+            flushSync(false);
+        }
+    }
+
+    /** Force write now (e.g. on disconnect / reload). */
+    public void flushSync(boolean force) {
+        if (!dirty && !force) return;
+        if (saveEquippedDataNow()) dirty = false;
+    }
+
+    private boolean saveEquippedDataNow() {
+        try {
+            JsonObject root = new JsonObject();
+            for (var entry : equipped.entrySet()) {
+                JsonObject obj = new JsonObject();
+                EquippedCosmetic eq = entry.getValue();
+                Transform t = eq.transform;
+                obj.addProperty("offsetX", t.offsetX);
+                obj.addProperty("offsetY", t.offsetY);
+                obj.addProperty("offsetZ", t.offsetZ);
+                obj.addProperty("rotX", t.rotX);
+                obj.addProperty("rotY", t.rotY);
+                obj.addProperty("rotZ", t.rotZ);
+                obj.addProperty("scaleX", t.scaleX);
+                obj.addProperty("scaleY", t.scaleY);
+                obj.addProperty("scaleZ", t.scaleZ);
+                if (eq.selectedAnimation != null) {
+                    obj.addProperty("animation", eq.selectedAnimation);
+                }
+                if (eq.flags != null) {
+                    obj.addProperty("glow", eq.flags.glow);
+                    obj.addProperty("cull", eq.flags.cull);
+                    obj.addProperty("lodDistance", eq.flags.lodDistance);
+                    obj.addProperty("lodSimplify", eq.flags.lodSimplify);
+                    obj.addProperty("translucent", eq.flags.translucent);
+                    obj.addProperty("alpha", eq.flags.alpha);
+                    obj.addProperty("hideFirstPerson", eq.flags.hideFirstPerson);
+                    obj.addProperty("hideWhenInvisible", eq.flags.hideWhenInvisible);
+                }
+                root.add(entry.getKey(), obj);
+            }
+            Files.createDirectories(configDir);
+            Path tempFile = dataFile.resolveSibling(dataFile.getFileName() + ".tmp");
+            Files.writeString(tempFile, gson.toJson(root));
+            try {
+                Files.move(tempFile, dataFile, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+                Files.move(tempFile, dataFile, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+            return true;
+        } catch (IOException e) {
+            Npwymetica.LOGGER.error("Failed to save equipped data; changes remain pending", e);
+            return false;
+        }
+    }
+
+    private void loadEquippedData() {
+        equipped.clear();
+        if (!Files.exists(dataFile)) return;
+        try (Reader reader = Files.newBufferedReader(dataFile)) {
+            JsonObject root = gson.fromJson(reader, JsonObject.class);
+            if (root == null) return;
+            for (var entry : root.entrySet()) {
+                try {
+                    String id = entry.getKey();
+                    Cosmetic cos = available.get(id);
+                    if (cos == null || !entry.getValue().isJsonObject()) continue;
+                    JsonObject t = entry.getValue().getAsJsonObject();
+                    Transform transform = new Transform(
+                            getFloat(t, "offsetX", cos.defaultTransform.offsetX),
+                            getFloat(t, "offsetY", cos.defaultTransform.offsetY),
+                            getFloat(t, "offsetZ", cos.defaultTransform.offsetZ),
+                            getFloat(t, "rotX", cos.defaultTransform.rotX),
+                            getFloat(t, "rotY", cos.defaultTransform.rotY),
+                            getFloat(t, "rotZ", cos.defaultTransform.rotZ),
+                            getFloat(t, "scaleX", cos.defaultTransform.scaleX),
+                            getFloat(t, "scaleY", cos.defaultTransform.scaleY),
+                            getFloat(t, "scaleZ", cos.defaultTransform.scaleZ)
+                    );
+                    String anim = t.has("animation") ? t.get("animation").getAsString() : cos.defaultAnimation;
+                    RenderFlags flags = cos.renderFlags != null ? cos.renderFlags.copy() : new RenderFlags();
+                    if (t.has("glow")) flags.glow = t.get("glow").getAsBoolean();
+                    if (t.has("cull")) flags.cull = t.get("cull").getAsBoolean();
+                    if (t.has("lodDistance")) flags.lodDistance = t.get("lodDistance").getAsFloat();
+                    if (t.has("lodSimplify")) flags.lodSimplify = t.get("lodSimplify").getAsBoolean();
+                    if (t.has("translucent")) flags.translucent = t.get("translucent").getAsBoolean();
+                    if (t.has("alpha")) flags.alpha = t.get("alpha").getAsFloat();
+                    if (t.has("hideFirstPerson")) flags.hideFirstPerson = t.get("hideFirstPerson").getAsBoolean();
+                    if (t.has("hideWhenInvisible")) flags.hideWhenInvisible = t.get("hideWhenInvisible").getAsBoolean();
+                    equipped.put(id, new EquippedCosmetic(cos, transform, anim, flags));
+                } catch (Exception e) {
+                    Npwymetica.LOGGER.warn("Skipping invalid equipped entry '{}'", entry.getKey(), e);
+                }
+            }
+        } catch (Exception e) {
+            Npwymetica.LOGGER.error("Failed to load equipped data", e);
+        }
+        dirty = false;
+    }
+}

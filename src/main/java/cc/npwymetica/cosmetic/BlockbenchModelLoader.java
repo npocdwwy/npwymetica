@@ -1,0 +1,459 @@
+package cc.npwymetica.cosmetic;
+
+import cc.npwymetica.Npwymetica;
+import cc.npwymetica.cosmetic.animation.AnimChannel;
+import cc.npwymetica.cosmetic.animation.AnimClip;
+import cc.npwymetica.cosmetic.animation.Keyframe;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.util.Identifier;
+
+import java.io.Reader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Loads Blockbench .bbmodel files (and also our simple JSON format).
+ *
+ * Supported:
+ * - elements[] with from / to / origin / rotation / faces
+ * - resolution (texture size)
+ * - box_uv and per-face UV
+ * - texture path or embedded base64 (saved next to the model as .png)
+ *
+ * Hierarchy (groups / outliner) is flattened for now – all cubes are rendered
+ * relative to the attach point. Per-cube origin/rotation is applied.
+ */
+public final class BlockbenchModelLoader {
+
+    private BlockbenchModelLoader() {}
+
+    /**
+     * Try to load a cosmetic from a .json or .bbmodel file.
+     * Returns null if the file is not a valid model.
+     */
+    public static Cosmetic load(Path path) {
+        try (Reader reader = Files.newBufferedReader(path)) {
+            JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
+            if (root == null) return null;
+
+            // Detect format
+            boolean isBbmodel = root.has("meta") || root.has("elements") || root.has("resolution");
+            boolean isSimple = root.has("cubes") && !isBbmodel;
+
+            if (isBbmodel) {
+                return loadBbmodel(root, path);
+            } else if (isSimple || root.has("id")) {
+                return loadSimple(root, path);
+            }
+            return null;
+        } catch (Exception e) {
+            Npwymetica.LOGGER.error("Failed to load model from {}", path, e);
+            return null;
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Simple format (our original JSON)
+    // -------------------------------------------------------------------------
+    private static Cosmetic loadSimple(JsonObject root, Path path) {
+        Cosmetic cos = new Cosmetic();
+        cos.id = root.has("id") ? root.get("id").getAsString()
+                : path.getFileName().toString().replace(".json", "").replace(".bbmodel", "");
+        cos.name = root.has("name") ? root.get("name").getAsString() : cos.id;
+        cos.type = CosmeticType.fromString(root.has("type") ? root.get("type").getAsString() : null);
+        cos.attachPoint = AttachPoint.fromString(root.has("attachPoint") ? root.get("attachPoint").getAsString() : null);
+
+        if (root.has("texture")) {
+            String tex = root.get("texture").getAsString();
+            if (tex.contains(":")) {
+                cos.texture = Identifier.of(tex);
+            } else {
+                // relative name → try config folder first, then mod resources
+                String fileName = tex.toLowerCase().endsWith(".png") ? tex : tex + ".png";
+                Identifier dyn = DynamicTextureHelper.registerFromConfig(path, cos.id, fileName);
+                cos.texture = dyn != null ? dyn
+                        : Identifier.of(Npwymetica.MOD_ID, "textures/cosmetics/" + fileName);
+            }
+        } else {
+            Identifier dyn = DynamicTextureHelper.registerFromConfig(path, cos.id, null);
+            cos.texture = dyn != null ? dyn
+                    : Identifier.of(Npwymetica.MOD_ID, "textures/cosmetics/" + cos.id + ".png");
+        }
+
+        if (root.has("defaultTransform")) {
+            JsonObject t = root.getAsJsonObject("defaultTransform");
+            cos.defaultTransform = new Transform(
+                    getF(t, "offsetX", 0), getF(t, "offsetY", 0), getF(t, "offsetZ", 0),
+                    getF(t, "rotX", 0), getF(t, "rotY", 0), getF(t, "rotZ", 0),
+                    getF(t, "scaleX", 1), getF(t, "scaleY", 1), getF(t, "scaleZ", 1)
+            );
+        }
+        if (root.has("glow")) cos.renderFlags.glow = root.get("glow").getAsBoolean();
+        if (root.has("cull")) cos.renderFlags.cull = root.get("cull").getAsBoolean();
+        if (root.has("lodDistance")) cos.renderFlags.lodDistance = root.get("lodDistance").getAsFloat();
+        if (root.has("lodSimplify")) cos.renderFlags.lodSimplify = root.get("lodSimplify").getAsBoolean();
+
+        if (root.has("cubes")) {
+            for (JsonElement el : root.getAsJsonArray("cubes")) {
+                JsonObject c = el.getAsJsonObject();
+                ModelCube cube = new ModelCube();
+                if (c.has("from")) {
+                    JsonArray from = c.getAsJsonArray("from");
+                    cube.fromX = from.get(0).getAsFloat();
+                    cube.fromY = from.get(1).getAsFloat();
+                    cube.fromZ = from.get(2).getAsFloat();
+                }
+                if (c.has("to")) {
+                    JsonArray to = c.getAsJsonArray("to");
+                    cube.toX = to.get(0).getAsFloat();
+                    cube.toY = to.get(1).getAsFloat();
+                    cube.toZ = to.get(2).getAsFloat();
+                }
+                if (c.has("uv")) {
+                    JsonArray uv = c.getAsJsonArray("uv");
+                    cube.u = uv.get(0).getAsInt();
+                    cube.v = uv.get(1).getAsInt();
+                }
+                if (c.has("textureSize")) {
+                    JsonArray ts = c.getAsJsonArray("textureSize");
+                    cube.textureWidth = ts.get(0).getAsInt();
+                    cube.textureHeight = ts.get(1).getAsInt();
+                }
+                cos.cubes.add(cube);
+            }
+        }
+        Identifier emis = DynamicTextureHelper.registerEmissive(path, cos.id);
+        if (emis != null) cos.emissiveTexture = emis;
+        return cos;
+    }
+
+    // -------------------------------------------------------------------------
+    // Blockbench .bbmodel
+    // -------------------------------------------------------------------------
+    private static Cosmetic loadBbmodel(JsonObject root, Path path) {
+        Cosmetic cos = new Cosmetic();
+        cos.isBlockbench = true;
+
+        // id / name from filename or meta
+        String fileName = path.getFileName().toString()
+                .replace(".bbmodel", "")
+                .replace(".json", "");
+        cos.id = fileName;
+        cos.name = root.has("name") ? root.get("name").getAsString() : fileName;
+
+        // Optional metadata in a companion sidecar or inside the file
+        // We also accept a top-level "npwymetica" object for attachPoint / type
+        if (root.has("npwymetica")) {
+            JsonObject meta = root.getAsJsonObject("npwymetica");
+            if (meta.has("id")) cos.id = meta.get("id").getAsString();
+            if (meta.has("name")) cos.name = meta.get("name").getAsString();
+            if (meta.has("type")) cos.type = CosmeticType.fromString(meta.get("type").getAsString());
+            if (meta.has("attachPoint")) cos.attachPoint = AttachPoint.fromString(meta.get("attachPoint").getAsString());
+            if (meta.has("defaultTransform")) {
+                JsonObject t = meta.getAsJsonObject("defaultTransform");
+                cos.defaultTransform = new Transform(
+                        getF(t, "offsetX", 0), getF(t, "offsetY", 0), getF(t, "offsetZ", 0),
+                        getF(t, "rotX", 0), getF(t, "rotY", 0), getF(t, "rotZ", 0),
+                        getF(t, "scaleX", 1), getF(t, "scaleY", 1), getF(t, "scaleZ", 1)
+                );
+            }
+            // Render flags
+            if (meta.has("glow")) cos.renderFlags.glow = meta.get("glow").getAsBoolean();
+            if (meta.has("cull")) cos.renderFlags.cull = meta.get("cull").getAsBoolean();
+            if (meta.has("lodDistance")) cos.renderFlags.lodDistance = meta.get("lodDistance").getAsFloat();
+            if (meta.has("lodSimplify")) cos.renderFlags.lodSimplify = meta.get("lodSimplify").getAsBoolean();
+        }
+
+        // Resolution (texture size)
+        int texW = 64, texH = 64;
+        if (root.has("resolution")) {
+            JsonObject res = root.getAsJsonObject("resolution");
+            texW = res.has("width") ? res.get("width").getAsInt() : 64;
+            texH = res.has("height") ? res.get("height").getAsInt() : 64;
+        }
+
+        // Texture – prefer PNG next to the model in config (no rebuild)
+        String preferredPngName = null;
+        if (root.has("textures") && root.get("textures").isJsonArray()) {
+            JsonArray textures = root.getAsJsonArray("textures");
+            if (!textures.isEmpty()) {
+                JsonObject texObj = textures.get(0).getAsJsonObject();
+                if (texObj.has("name") && !texObj.get("name").getAsString().isEmpty()) {
+                    preferredPngName = texObj.get("name").getAsString();
+                    if (!preferredPngName.toLowerCase().endsWith(".png")) {
+                        preferredPngName = preferredPngName + ".png";
+                    }
+                }
+                if (texObj.has("path") && !texObj.get("path").getAsString().isEmpty()) {
+                    String p = texObj.get("path").getAsString();
+                    int slash = Math.max(p.lastIndexOf('/'), p.lastIndexOf('\\'));
+                    preferredPngName = slash >= 0 ? p.substring(slash + 1) : p;
+                } else if (texObj.has("source") && texObj.get("source").getAsString().startsWith("data:image")) {
+                    tryExportEmbeddedTexture(texObj.get("source").getAsString(), path, cos.id);
+                    preferredPngName = cos.id + ".png";
+                }
+            }
+        }
+
+        Identifier dyn = DynamicTextureHelper.registerFromConfig(path, cos.id, preferredPngName);
+        if (dyn != null) {
+            cos.texture = dyn;
+        } else {
+            cos.texture = Identifier.of(Npwymetica.MOD_ID, "textures/cosmetics/" + cos.id + ".png");
+        }
+
+        Identifier emis = DynamicTextureHelper.registerEmissive(path, cos.id);
+        if (emis != null) cos.emissiveTexture = emis;
+
+        // Elements → cubes
+        if (root.has("elements")) {
+            for (JsonElement el : root.getAsJsonArray("elements")) {
+                JsonObject elem = el.getAsJsonObject();
+                // Skip non-cube / invisible
+                if (elem.has("visibility") && !elem.get("visibility").getAsBoolean()) continue;
+                if (elem.has("type") && !"cube".equalsIgnoreCase(elem.get("type").getAsString())) continue;
+
+                ModelCube cube = parseElement(elem, texW, texH);
+                if (cube != null) {
+                    cos.cubes.add(cube);
+                }
+            }
+        }
+
+        // Animations
+        if (root.has("animations") && root.get("animations").isJsonArray()) {
+            for (JsonElement animEl : root.getAsJsonArray("animations")) {
+                AnimClip clip = parseAnimation(animEl.getAsJsonObject());
+                if (clip != null) {
+                    cos.animations.add(clip);
+                }
+            }
+            if (root.has("npwymetica")) {
+                JsonObject meta = root.getAsJsonObject("npwymetica");
+                if (meta.has("defaultAnimation")) {
+                    cos.defaultAnimation = meta.get("defaultAnimation").getAsString();
+                }
+            }
+            if (cos.defaultAnimation == null && !cos.animations.isEmpty()) {
+                cos.defaultAnimation = cos.animations.get(0).name;
+            }
+        }
+
+        cos.recomputePerFaceFlag();
+        Npwymetica.LOGGER.info("Loaded Blockbench model '{}' with {} cubes, {} animations ({}x{}), perFaceUV={}",
+                cos.name, cos.cubes.size(), cos.animations.size(), texW, texH, cos.hasPerFaceUV);
+        return cos;
+    }
+
+    private static AnimClip parseAnimation(JsonObject anim) {
+        if (anim == null) return null;
+        AnimClip clip = new AnimClip();
+        clip.uuid = anim.has("uuid") ? anim.get("uuid").getAsString() : null;
+        clip.name = anim.has("name") ? anim.get("name").getAsString() : "unnamed";
+        clip.length = anim.has("length") ? anim.get("length").getAsFloat() : 1f;
+        clip.loop = anim.has("loop") ? anim.get("loop").getAsString() : "loop";
+
+        if (!anim.has("animators") || !anim.get("animators").isJsonObject()) {
+            return clip;
+        }
+
+        JsonObject animators = anim.getAsJsonObject("animators");
+        for (var entry : animators.entrySet()) {
+            String boneId = entry.getKey();
+            JsonObject boneAnim = entry.getValue().getAsJsonObject();
+            if (!boneAnim.has("keyframes")) continue;
+
+            Map<AnimChannel.Type, AnimChannel> channels = new HashMap<>();
+            for (JsonElement kfEl : boneAnim.getAsJsonArray("keyframes")) {
+                JsonObject kf = kfEl.getAsJsonObject();
+                String channelName = kf.has("channel") ? kf.get("channel").getAsString() : "rotation";
+                AnimChannel.Type type = switch (channelName.toLowerCase()) {
+                    case "position" -> AnimChannel.Type.POSITION;
+                    case "scale" -> AnimChannel.Type.SCALE;
+                    default -> AnimChannel.Type.ROTATION;
+                };
+
+                AnimChannel channel = channels.computeIfAbsent(type, AnimChannel::new);
+                float time = kf.has("time") ? kf.get("time").getAsFloat() : 0f;
+                String interp = kf.has("interpolation") ? kf.get("interpolation").getAsString() : "linear";
+
+                // data points: usually { "x": "...", "y": "...", "z": "..." } or array
+                float x = 0, y = 0, z = 0;
+                String ex = null, ey = null, ez = null;
+                if (kf.has("data_points") && kf.get("data_points").isJsonArray()) {
+                    JsonArray dps = kf.getAsJsonArray("data_points");
+                    if (!dps.isEmpty()) {
+                        JsonObject dp = dps.get(0).getAsJsonObject();
+                        x = parseAnimValue(dp, "x");
+                        y = parseAnimValue(dp, "y");
+                        z = parseAnimValue(dp, "z");
+                        ex = parseAnimExpr(dp, "x");
+                        ey = parseAnimExpr(dp, "y");
+                        ez = parseAnimExpr(dp, "z");
+                    }
+                }
+                channel.keyframes.add(new Keyframe(time, x, y, z, interp, ex, ey, ez));
+            }
+            for (AnimChannel ch : channels.values()) {
+                ch.sort();
+            }
+            clip.animators.put(boneId, channels);
+        }
+        return clip;
+    }
+
+    /** Parse a keyframe component that may be a number or a Molang-ish string. */
+    private static float parseAnimValue(JsonObject dp, String key) {
+        if (!dp.has(key)) return 0f;
+        JsonElement el = dp.get(key);
+        if (el.isJsonPrimitive()) {
+            try {
+                return el.getAsFloat();
+            } catch (Exception e) {
+                String s = el.getAsString().trim();
+                try {
+                    return Float.parseFloat(s);
+                } catch (NumberFormatException ignored) {
+                    // Keep 0 at load time; expression stored separately
+                    return 0f;
+                }
+            }
+        }
+        return 0f;
+    }
+
+    private static String parseAnimExpr(JsonObject dp, String key) {
+        if (!dp.has(key)) return null;
+        JsonElement el = dp.get(key);
+        if (!el.isJsonPrimitive()) return null;
+        try {
+            el.getAsFloat();
+            return null; // pure number
+        } catch (Exception e) {
+            String s = el.getAsString().trim();
+            try {
+                Float.parseFloat(s);
+                return null;
+            } catch (NumberFormatException ignored) {
+                return s.isEmpty() ? null : s;
+            }
+        }
+    }
+
+    private static ModelCube parseElement(JsonObject elem, int texW, int texH) {
+        if (!elem.has("from") || !elem.has("to")) return null;
+
+        JsonArray from = elem.getAsJsonArray("from");
+        JsonArray to = elem.getAsJsonArray("to");
+
+        ModelCube cube = new ModelCube();
+        cube.fromX = from.get(0).getAsFloat();
+        cube.fromY = from.get(1).getAsFloat();
+        cube.fromZ = from.get(2).getAsFloat();
+        cube.toX = to.get(0).getAsFloat();
+        cube.toY = to.get(1).getAsFloat();
+        cube.toZ = to.get(2).getAsFloat();
+        cube.textureWidth = texW;
+        cube.textureHeight = texH;
+
+        if (elem.has("name")) cube.name = elem.get("name").getAsString();
+        if (elem.has("uuid")) cube.uuid = elem.get("uuid").getAsString();
+
+        // Pivot (origin) + rotation of this element
+        if (elem.has("origin")) {
+            JsonArray origin = elem.getAsJsonArray("origin");
+            cube.originX = origin.get(0).getAsFloat();
+            cube.originY = origin.get(1).getAsFloat();
+            cube.originZ = origin.get(2).getAsFloat();
+        }
+        if (elem.has("rotation")) {
+            JsonArray rotation = elem.getAsJsonArray("rotation");
+            cube.rotX = rotation.get(0).getAsFloat();
+            cube.rotY = rotation.get(1).getAsFloat();
+            cube.rotZ = rotation.get(2).getAsFloat();
+        }
+
+        // Box UV or first face UV as fallback for ModelPartBuilder.uv()
+        // ModelPartBuilder only supports a single UV origin per cuboid (box UV style)
+        if (elem.has("uv_offset")) {
+            JsonArray uvOff = elem.getAsJsonArray("uv_offset");
+            cube.u = (int) uvOff.get(0).getAsFloat();
+            cube.v = (int) uvOff.get(1).getAsFloat();
+        } else if (elem.has("faces")) {
+            // Try to get UV from north face (common convention)
+            JsonObject faces = elem.getAsJsonObject("faces");
+            JsonObject face = null;
+            if (faces.has("north")) face = faces.getAsJsonObject("north");
+            else if (faces.has("up")) face = faces.getAsJsonObject("up");
+            else if (faces.entrySet().iterator().hasNext()) {
+                face = faces.entrySet().iterator().next().getValue().getAsJsonObject();
+            }
+            if (face != null && face.has("uv")) {
+                JsonArray uv = face.getAsJsonArray("uv");
+                // uv is [u1, v1, u2, v2]
+                cube.u = (int) Math.min(uv.get(0).getAsFloat(), uv.get(2).getAsFloat());
+                cube.v = (int) Math.min(uv.get(1).getAsFloat(), uv.get(3).getAsFloat());
+            }
+        }
+
+        // Store per-face UV if present (for future advanced renderer)
+        if (elem.has("faces")) {
+            JsonObject faces = elem.getAsJsonObject("faces");
+            cube.northUV = faceUV(faces, "north");
+            cube.eastUV  = faceUV(faces, "east");
+            cube.southUV = faceUV(faces, "south");
+            cube.westUV  = faceUV(faces, "west");
+            cube.upUV    = faceUV(faces, "up");
+            cube.downUV  = faceUV(faces, "down");
+        }
+
+        // Note: origin + rotation of the element itself are ignored in the simple ModelPart path.
+        // A more advanced renderer could create child ModelParts with pivot/rotation.
+        return cube;
+    }
+
+    private static float[] faceUV(JsonObject faces, String name) {
+        if (!faces.has(name)) return null;
+        JsonObject face = faces.getAsJsonObject(name);
+        if (!face.has("uv")) return null;
+        JsonArray uv = face.getAsJsonArray("uv");
+        return new float[]{
+                uv.get(0).getAsFloat(),
+                uv.get(1).getAsFloat(),
+                uv.get(2).getAsFloat(),
+                uv.get(3).getAsFloat()
+        };
+    }
+
+    /**
+     * If the texture is embedded as base64, write it next to the model file
+     * so the user can later put it into the mod resources.
+     */
+    private static void tryExportEmbeddedTexture(String dataUrl, Path modelPath, String id) {
+        try {
+            int comma = dataUrl.indexOf(',');
+            if (comma < 0) return;
+            String b64 = dataUrl.substring(comma + 1);
+            byte[] png = Base64.getDecoder().decode(b64);
+            String safeId = id == null ? "cosmetic" : id.replaceAll("[^a-zA-Z0-9_\\-]", "_");
+            if (safeId.isBlank() || safeId.equals(".") || safeId.equals("..")) safeId = "cosmetic";
+            Path out = modelPath.toAbsolutePath().normalize().getParent().resolve(safeId + ".png").normalize();
+            if (!Files.exists(out)) {
+                Files.write(out, png);
+                Npwymetica.LOGGER.info("Exported embedded texture to {}", out);
+            }
+        } catch (Exception e) {
+            Npwymetica.LOGGER.warn("Could not export embedded texture for {}", id, e);
+        }
+    }
+
+    private static float getF(JsonObject obj, String key, float def) {
+        return obj.has(key) ? obj.get(key).getAsFloat() : def;
+    }
+}
