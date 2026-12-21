@@ -201,7 +201,7 @@ public class TransformEditScreen extends Screen {
         }
 
         public void setNormalizedValue(double value) {
-            super.setNormalizedValue(Math.max(0.0, Math.min(1.0, value)));
+            super.setValue(Math.max(0.0, Math.min(1.0, value)));
             updateMessage();
             applyValue();
         }
@@ -236,15 +236,15 @@ public class TransformEditScreen extends Screen {
     }
 
     private void refreshFields() {
-        offsetX.setValue((transform.offsetX + 16) / 32.0);
-        offsetY.setValue((transform.offsetY + 16) / 32.0);
-        offsetZ.setValue((transform.offsetZ + 16) / 32.0);
-        rotX.setValue((transform.rotX + 180) / 360.0);
-        rotY.setValue((transform.rotY + 180) / 360.0);
-        rotZ.setValue((transform.rotZ + 180) / 360.0);
-        scaleX.setValue((transform.scaleX - 0.05) / 2.95);
-        scaleY.setValue((transform.scaleY - 0.05) / 2.95);
-        scaleZ.setValue((transform.scaleZ - 0.05) / 2.95);
+        offsetX.setNormalizedValue((transform.offsetX + 16) / 32.0);
+        offsetY.setNormalizedValue((transform.offsetY + 16) / 32.0);
+        offsetZ.setNormalizedValue((transform.offsetZ + 16) / 32.0);
+        rotX.setNormalizedValue((transform.rotX + 180) / 360.0);
+        rotY.setNormalizedValue((transform.rotY + 180) / 360.0);
+        rotZ.setNormalizedValue((transform.rotZ + 180) / 360.0);
+        scaleX.setNormalizedValue((transform.scaleX - 0.05) / 2.95);
+        scaleY.setNormalizedValue((transform.scaleY - 0.05) / 2.95);
+        scaleZ.setNormalizedValue((transform.scaleZ - 0.05) / 2.95);
     }
 
     @Override
