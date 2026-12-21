@@ -99,6 +99,20 @@ public final class BlockbenchModelLoader {
         if (root.has("lodDistance")) cos.renderFlags.lodDistance = root.get("lodDistance").getAsFloat();
         if (root.has("lodSimplify")) cos.renderFlags.lodSimplify = root.get("lodSimplify").getAsBoolean();
 
+        // Optional simple-format animations use the same keyframe schema as Blockbench.
+        if (root.has("animations") && root.get("animations").isJsonArray()) {
+            for (JsonElement animEl : root.getAsJsonArray("animations")) {
+                AnimClip clip = parseAnimation(animEl.getAsJsonObject());
+                if (clip != null) cos.animations.add(clip);
+            }
+            if (root.has("defaultAnimation")) {
+                cos.defaultAnimation = root.get("defaultAnimation").getAsString();
+            }
+            if (cos.defaultAnimation == null && !cos.animations.isEmpty()) {
+                cos.defaultAnimation = cos.animations.get(0).name;
+            }
+        }
+
         if (root.has("cubes")) {
             for (JsonElement el : root.getAsJsonArray("cubes")) {
                 JsonObject c = el.getAsJsonObject();
