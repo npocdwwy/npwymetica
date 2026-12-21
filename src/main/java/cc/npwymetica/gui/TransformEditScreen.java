@@ -38,19 +38,20 @@ public class TransformEditScreen extends Screen {
 
     @Override
     protected void init() {
-        previewTop = 27;
-        int previewHeight = Math.min(94, Math.max(68, height / 4));
+        previewTop = 34;
+        int previewHeight = Math.min(height - 86, Math.max(150, height - 100));
         previewBottom = previewTop + previewHeight;
-        contentTop = previewBottom + 15;
+        contentTop = 54;
         footerTop = height - 27;
         if (previewMouseX == 0 && previewMouseY == 0) {
             previewMouseX = width / 2.0;
             previewMouseY = previewTop + previewHeight / 2.0;
         }
 
-        int fw = Math.max(52, Math.min(84, (width - 52) / 3));
-        int gx = 8;
-        int x = (width - (fw * 3 + gx * 2)) / 2;
+        int controlWidth = Math.max(190, width - 148);
+        int fw = Math.max(48, Math.min(76, (controlWidth - 48) / 3));
+        int gx = 6;
+        int x = 12;
         int y = contentTop + 12 - scrollOffset;
 
         offsetX = addSlider(x, y + 13, fw, "Offset X", transform.offsetX, -16, 16,
@@ -77,9 +78,9 @@ public class TransformEditScreen extends Screen {
                 v -> transform.scaleZ = v);
         y += 42;
 
-        int sg = 8;
-        int sw = Math.max(84, (width - 40 - sg) / 2);
-        int sx = (width - (sw * 2 + sg)) / 2;
+        int sg = 6;
+        int sw = Math.max(78, (controlWidth - 24 - sg) / 2);
+        int sx = 12;
         addDrawableChild(new SliderWidget(sx + sw + sg, y, sw, 18, Text.literal("Uniform Scale"),
                 (Math.max(0.05f, Math.min(3f, transform.scaleX)) - 0.05) / 2.95) {
             @Override protected void updateMessage() {
@@ -97,9 +98,9 @@ public class TransformEditScreen extends Screen {
 
         Map<String, Transform> presets = TransformPresets.forCosmetic(equipped.cosmetic);
         int count = Math.min(12, presets.size());
-        int cols = width < 430 ? 3 : 4;
+        int cols = controlWidth < 300 ? 3 : 4;
         int gap = 4;
-        int bw = (width - 40 - gap * (cols - 1)) / cols;
+        int bw = (controlWidth - 24 - gap * (cols - 1)) / cols;
         presetLabelY = y + scrollOffset;
         int i = 0;
         for (var entry : presets.entrySet()) {
@@ -111,19 +112,19 @@ public class TransformEditScreen extends Screen {
             addDrawableChild(ButtonWidget.builder(Text.literal(label), btn -> {
                 preset.applyTo(transform);
                 refreshFields();
-            }).dimensions(20 + col * (bw + gap), y + row * 21, bw, 18).build());
+            }).dimensions(12 + col * (bw + gap), y + row * 21, bw, 18).build());
             i++;
         }
         y += ((count + cols - 1) / cols) * 21 + 8;
 
         RenderFlags flags = equipped.flags != null ? equipped.flags : new RenderFlags();
-        int tw = (width - 48) / 2;
+        int tw = (controlWidth - 36) / 2;
         addToggle(20, y, tw, flags.glow ? "Glow: ON" : "Glow: OFF", () -> {
             flags.glow = !flags.glow;
             CosmeticManager.getInstance().updateFlags(equipped.cosmetic.id, flags);
             clearAndInit();
         });
-        addToggle(28 + tw, y, tw, flags.cull ? "Cull: ON" : "Cull: OFF", () -> {
+        addToggle(24 + tw, y, tw, flags.cull ? "Cull: ON" : "Cull: OFF", () -> {
             flags.cull = !flags.cull;
             CosmeticManager.getInstance().updateFlags(equipped.cosmetic.id, flags);
             clearAndInit();
@@ -134,7 +135,7 @@ public class TransformEditScreen extends Screen {
             CosmeticManager.getInstance().updateFlags(equipped.cosmetic.id, flags);
             clearAndInit();
         });
-        addToggle(28 + tw, y, tw, "LOD: " + (int) flags.lodDistance, () -> {
+        addToggle(24 + tw, y, tw, "LOD: " + (int) flags.lodDistance, () -> {
             float[] steps = {0, 24, 48, 96};
             int n = 0;
             for (int j = 0; j < steps.length; j++)
@@ -156,7 +157,7 @@ public class TransformEditScreen extends Screen {
         });
         y += 27;
 
-        int uw = 58, ug = 8, ux = (width - (uw * 2 + ug)) / 2;
+        int uw = Math.min(70, (controlWidth - 30) / 2), ug = 8, ux = 12;
         addDrawableChild(ButtonWidget.builder(Text.literal("⧉"), btn -> {
             applyValues();
             CosmeticsScreen.clipboardTransform = transform.copy();
@@ -178,20 +179,20 @@ public class TransformEditScreen extends Screen {
             return;
         }
 
-        int aw = (width - 52) / 3, ag = 6;
+        int aw = (controlWidth - 30) / 3, ag = 6;
         applyButton = ButtonWidget.builder(Text.literal("✓"), btn -> {
             applyValues();
             CosmeticManager.getInstance().updateTransform(equipped.cosmetic.id, transform);
-        }).dimensions(20, footerTop, aw, 20).build();
+        }).dimensions(12, footerTop, aw, 20).build();
         doneButton = ButtonWidget.builder(Text.literal("↵"), btn -> {
             applyValues();
             CosmeticManager.getInstance().updateTransform(equipped.cosmetic.id, transform);
             if (client != null) client.setScreen(parent);
-        }).dimensions(20 + aw + ag, footerTop, aw, 20).build();
+        }).dimensions(12 + aw + ag, footerTop, aw, 20).build();
         resetButton = ButtonWidget.builder(Text.literal("↺"), btn -> {
             equipped.cosmetic.defaultTransform.applyTo(transform);
             refreshFields();
-        }).dimensions(20 + (aw + ag) * 2, footerTop, aw, 20).build();
+        }).dimensions(12 + (aw + ag) * 2, footerTop, aw, 20).build();
     }
 
     @FunctionalInterface
@@ -238,28 +239,28 @@ public class TransformEditScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         applyValues(); // Keep the 3D preview synchronized while the user edits fields.
 
-        int px = 12, py = previewTop, pw = width - 24, ph = previewBottom - previewTop;
+        int pw = 112, px = width - pw - 10, py = previewTop, ph = previewBottom - previewTop;
         context.fill(px, py, px + pw, py + ph, 0xCC101018);
-        context.fill(px, py, px + pw, py + 1, 0xFF7A6AFF);
+        context.fill(px, py, px + pw, py + 1, 0xFF83DDF2);
         context.fill(px, py + ph - 1, px + pw, py + ph, 0xFF7A6AFF);
         context.drawCenteredTextWithShadow(textRenderer,
-                Text.literal("LIVE 3D PREVIEW  |  Drag to rotate"), width / 2, py + 4, 0xFFBBAAFF);
+                Text.literal("PLAYER"), px + pw / 2, py + 5, 0xFFB5EEFF);
 
         Transform backup = equipped.transform.copy();
         transform.applyTo(equipped.transform);
         try {
-            PlayerPreview.draw(context, px + 8, py + 17, px + pw - 8, py + ph - 3,
-                    Math.max(30, ph - 34), (float) previewMouseX, (float) previewMouseY, delta);
+            PlayerPreview.draw(context, px + 4, py + 20, px + pw - 4, py + ph - 8,
+                    Math.min(65, Math.max(42, ph / 3)), (float) previewMouseX, (float) previewMouseY, delta);
         } finally {
             backup.applyTo(equipped.transform);
         }
 
         // Scrollable controls are clipped above the fixed footer, never beneath it.
-        context.enableScissor(0, contentTop, width, Math.max(contentTop, footerTop - 6));
+        context.enableScissor(0, contentTop, width - 128, Math.max(contentTop, footerTop - 6));
         super.render(context, mouseX, mouseY, delta);
         context.disableScissor();
 
-        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 8, 0xFFFFFF);
+        context.drawCenteredTextWithShadow(textRenderer, title, (width - 128) / 2, 8, 0xFFFFFF);
         int y = contentTop + 12 - scrollOffset;
         drawSection(context, "OFFSET  (blocks)", y);
         drawAxes(context, y + 1);
@@ -267,7 +268,7 @@ public class TransformEditScreen extends Screen {
         drawAxes(context, y + 49);
         drawSection(context, "SCALE", y + 96);
         drawAxes(context, y + 97);
-        context.drawTextWithShadow(textRenderer, "PRESETS", 20, presetLabelY - scrollOffset - 12, 0xFF88CCFF);
+        context.drawTextWithShadow(textRenderer, "PRESETS", 20, presetLabelY - scrollOffset - 12, 0xFF9DEBFF);
 
         // Footer buttons are rendered separately so the content scissor cannot clip them.
         applyButton.render(context, mouseX, mouseY, delta);
@@ -280,8 +281,9 @@ public class TransformEditScreen extends Screen {
     }
 
     private void drawAxes(DrawContext context, int y) {
-        int fw = Math.max(52, Math.min(84, (width - 52) / 3));
-        int gap = 8, x = (width - (fw * 3 + gap * 2)) / 2;
+        int controlWidth = Math.max(190, width - 148);
+        int fw = Math.max(48, Math.min(76, (controlWidth - 48) / 3));
+        int gap = 6, x = 12;
         context.drawCenteredTextWithShadow(textRenderer, Text.literal("X"), x + fw / 2, y + 2, 0xFFAAAAAA);
         context.drawCenteredTextWithShadow(textRenderer, Text.literal("Y"), x + fw + gap + fw / 2, y + 2, 0xFFAAAAAA);
         context.drawCenteredTextWithShadow(textRenderer, Text.literal("Z"), x + (fw + gap) * 2 + fw / 2, y + 2, 0xFFAAAAAA);
@@ -292,7 +294,7 @@ public class TransformEditScreen extends Screen {
         if (applyButton.mouseClicked(click, doubled)
                 || doneButton.mouseClicked(click, doubled)
                 || resetButton.mouseClicked(click, doubled)) return true;
-        if (click.button() == 0 && click.x() >= 12 && click.x() <= width - 12
+        if (click.button() == 0 && click.x() >= width - 122 && click.x() <= width - 10
                 && click.y() >= previewTop && click.y() <= previewBottom) {
             draggingPreview = true;
             previewMouseX = click.x();
