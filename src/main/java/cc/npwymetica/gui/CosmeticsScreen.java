@@ -11,6 +11,7 @@ import cc.npwymetica.pack.ProfilePack;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.model.ModelPart;
@@ -197,7 +198,10 @@ public class CosmeticsScreen extends Screen {
         int panelH = 200;
 
         context.fill(panelX, panelY, panelX + panelW, panelY + panelH, 0xCC101018);
-        context.drawBorder(panelX, panelY, panelW, panelH, 0xFF7A6AFF);
+        context.fill(panelX, panelY, panelX + panelW, panelY + 1, 0xFF7A6AFF);
+        context.fill(panelX, panelY + panelH - 1, panelX + panelW, panelY + panelH, 0xFF7A6AFF);
+        context.fill(panelX, panelY, panelX + 1, panelY + panelH, 0xFF7A6AFF);
+        context.fill(panelX + panelW - 1, panelY, panelX + panelW, panelY + panelH, 0xFF7A6AFF);
         context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("Player"),
                 panelX + panelW / 2, panelY + 4, 0xFFFFFF);
 
@@ -216,13 +220,12 @@ public class CosmeticsScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyInput input) {
+        boolean handled = super.keyPressed(input);
         if (searchBox != null && searchBox.isFocused()) {
-            boolean r = super.keyPressed(keyCode, scanCode, modifiers);
             this.clearAndInit();
-            return r;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return handled;
     }
 
     @Override
