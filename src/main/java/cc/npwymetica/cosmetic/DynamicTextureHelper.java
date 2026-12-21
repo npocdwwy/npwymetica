@@ -23,9 +23,6 @@ public final class DynamicTextureHelper {
         return registerVariant(modelPath, cosmeticId, preferredFileName, "", "dynamic/");
     }
 
-    /**
-     * Register emissive map: looks for id_e.png, id_emissive.png, preferred name.
-     */
     public static Identifier registerEmissive(Path modelPath, String cosmeticId) {
         String[] names = {
                 cosmeticId + "_e.png",
@@ -40,7 +37,7 @@ public final class DynamicTextureHelper {
     }
 
     private static Identifier registerVariant(Path modelPath, String cacheKey, String preferredFileName,
-                                             String suffix, String idPrefix) {
+                                              String suffix, String idPrefix) {
         if (cosmeticIdBad(cacheKey)) return null;
         Identifier existing = REGISTERED.get(cacheKey);
         if (existing != null) return existing;
@@ -64,7 +61,10 @@ public final class DynamicTextureHelper {
             }) {
                 if (n == null || n.isBlank()) continue;
                 Path p = dir.resolve(n).normalize();
-                if (p.startsWith(dir.toAbsolutePath().normalize()) && Files.isRegularFile(p)) { found = p; break; }
+                if (p.startsWith(dir.toAbsolutePath().normalize()) && Files.isRegularFile(p)) {
+                    found = p;
+                    break;
+                }
             }
         }
         if (found == null) return null;
@@ -91,7 +91,10 @@ public final class DynamicTextureHelper {
         if (client == null) throw new IllegalStateException("MinecraftClient not ready");
         try (InputStream in = Files.newInputStream(pngPath)) {
             NativeImage image = NativeImage.read(in);
-            NativeImageBackedTexture texture = new NativeImageBackedTexture(image);
+            NativeImageBackedTexture texture = new NativeImageBackedTexture(
+                    () -> "Npwymetica texture " + id,
+                    image
+            );
             client.getTextureManager().registerTexture(id, texture);
         }
     }
@@ -100,7 +103,10 @@ public final class DynamicTextureHelper {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null) {
             for (Identifier id : REGISTERED.values()) {
-                try { client.getTextureManager().destroyTexture(id); } catch (Exception ignored) {}
+                try {
+                    client.getTextureManager().destroyTexture(id);
+                } catch (Exception ignored) {
+                }
             }
         }
         REGISTERED.clear();
