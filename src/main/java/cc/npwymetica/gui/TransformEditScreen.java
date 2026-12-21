@@ -26,7 +26,11 @@ public class TransformEditScreen extends Screen {
     private int previewTop, previewBottom, contentTop, footerTop;
     private int scrollOffset, maxScroll, contentBottom, presetLabelY;
     private boolean draggingPreview;
-    private double previewMouseX, previewMouseY;
+    private float previewYaw, previewPitch;
+    private long lastPreviewInteraction;
+    private long returnStartTime;
+    private float returnFromYaw, returnFromPitch;
+    private boolean returningPreview;
     private ButtonWidget applyButton, doneButton, resetButton;
 
     public TransformEditScreen(Screen parent, EquippedCosmetic equipped) {
@@ -43,10 +47,7 @@ public class TransformEditScreen extends Screen {
         previewBottom = previewTop + previewHeight;
         contentTop = 54;
         footerTop = height - 27;
-        if (previewMouseX == 0 && previewMouseY == 0) {
-            previewMouseX = width / 2.0;
-            previewMouseY = previewTop + previewHeight / 2.0;
-        }
+        if (lastPreviewInteraction == 0L) lastPreviewInteraction = System.currentTimeMillis();
 
         int controlWidth = Math.max(190, width - 148);
         int fw = Math.max(48, Math.min(76, (controlWidth - 48) / 3));
@@ -261,8 +262,9 @@ public class TransformEditScreen extends Screen {
         Transform backup = equipped.transform.copy();
         transform.applyTo(equipped.transform);
         try {
-            PlayerPreview.draw(context, px + 4, py + 20, px + pw - 4, py + ph - 8,
-                    Math.min(65, Math.max(42, ph / 3)), (float) previewMouseX, (float) previewMouseY, delta);
+            updatePreviewReturn();
+            PlayerPreview.drawRotated(context, px + 4, py + 20, px + pw - 4, py + ph - 8,
+                    Math.min(65, Math.max(42, ph / 3)), previewYaw, previewPitch, delta);
         } finally {
             backup.applyTo(equipped.transform);
         }
@@ -301,6 +303,36 @@ public class TransformEditScreen extends Screen {
         context.drawCenteredTextWithShadow(textRenderer, Text.literal("Z"), x + (fw + gap) * 2 + fw / 2, y + 2, 0xFFAAAAAA);
     }
 
+    private void updatePreviewReturn() {
+        if (draggingPreview) return;
+        long now = System.currentTimeMillis();
+        if (!returningPreview && now - lastPreviewInteraction >= 5000L) {
+            returningPreview = true;
+            returnStartTime = now;
+            returnFromYaw = previewYaw;
+            returnFromPitch = previewPitch;
+        }
+        if (returningPreview) {
+            float progress = Math.min(1.0f, (now - returnStartTime) / 1000.0f);
+            float eased = progress * progress * (3.0f - 2.0f * progress);
+            previewYaw = wrapDegrees(returnFromYaw * (1.0f - eased));
+            previewPitch = returnFromPitch * (1.0f - eased);
+            if (progress >= 1.0f) {
+                previewYaw = 0.0f;
+                previewPitch = 0.0f;
+                returningPreview = false;
+                lastPreviewInteraction = now;
+            }
+        }
+    }
+
+    private static float wrapDegrees(float degrees) {
+        float wrapped = degrees % 360.0f;
+        if (wrapped >= 180.0f) wrapped -= 360.0f;
+        if (wrapped < -180.0f) wrapped += 360.0f;
+        return wrapped;
+    }
+
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
         if (applyButton.mouseClicked(click, doubled)
@@ -309,8 +341,8 @@ public class TransformEditScreen extends Screen {
         if (click.button() == 0 && click.x() >= width - 122 && click.x() <= width - 10
                 && click.y() >= previewTop && click.y() <= previewBottom) {
             draggingPreview = true;
-            previewMouseX = click.x();
-            previewMouseY = click.y();
+            returningPreview = false;
+            lastPreviewInteraction = System.currentTimeMillis();
             return true;
         }
         return super.mouseClicked(click, doubled);
@@ -319,8 +351,10 @@ public class TransformEditScreen extends Screen {
     @Override
     public boolean mouseDragged(Click click, double offsetX, double offsetY) {
         if (draggingPreview && click.button() == 0) {
-            previewMouseX += offsetX;
-            previewMouseY += offsetY;
+            previewYaw = wrapDegrees(previewYaw + (float) offsetX * 0.8f);
+            previewPitch = Math.max(-85.0f, Math.min(85.0f, previewPitch + (float) offsetY * 0.8f));
+            lastPreviewInteraction = System.currentTimeMillis();
+            returningPreview = false;
             return true;
         }
         return super.mouseDragged(click, offsetX, offsetY);
@@ -333,6 +367,7 @@ public class TransformEditScreen extends Screen {
         resetButton.mouseReleased(click);
         if (click.button() == 0 && draggingPreview) {
             draggingPreview = false;
+            lastPreviewInteraction = System.currentTimeMillis();
             return true;
         }
         return super.mouseReleased(click);
