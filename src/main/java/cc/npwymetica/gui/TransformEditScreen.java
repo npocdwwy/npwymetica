@@ -206,6 +206,11 @@ public class TransformEditScreen extends Screen {
             // Concrete sliders override this to update their associated transform value.
         }
 
+        @Override
+        protected void updateMessage() {
+            // Concrete sliders provide their own label formatting.
+        }
+
         public void setNormalizedValue(double value) {
             super.setValue(Math.max(0.0, Math.min(1.0, value)));
             updateMessage();
