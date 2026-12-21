@@ -29,6 +29,32 @@ public final class PlayerPreview {
         );
     }
 
+    public static void drawRotated(DrawContext context, int x1, int y1, int x2, int y2,
+                                   int size, float yawOffset, float pitchOffset, float tickDelta) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.player == null) return;
+        ClientPlayerEntity player = client.player;
+        float oldYaw = player.getYaw();
+        float oldPitch = player.getPitch();
+        float oldBodyYaw = player.getBodyYaw();
+        float oldHeadYaw = player.getHeadYaw();
+        try {
+            float yaw = oldYaw + yawOffset;
+            player.setYaw(yaw);
+            player.setBodyYaw(oldBodyYaw + yawOffset);
+            player.setHeadYaw(oldHeadYaw + yawOffset);
+            player.setPitch(Math.max(-85.0f, Math.min(85.0f, oldPitch + pitchOffset)));
+            float centerX = (x1 + x2) * 0.5f;
+            float centerY = (y1 + y2) * 0.5f;
+            InventoryScreen.drawEntity(context, x1, y1, x2, y2, size, 0.0625f, centerX, centerY, player);
+        } finally {
+            player.setYaw(oldYaw);
+            player.setPitch(oldPitch);
+            player.setBodyYaw(oldBodyYaw);
+            player.setHeadYaw(oldHeadYaw);
+        }
+    }
+
     public static void drawLiving(DrawContext context, int x, int y, int size,
                                   float lookX, float lookY, LivingEntity entity) {
         // The generic preview helper is intentionally omitted on 1.21.11 because
