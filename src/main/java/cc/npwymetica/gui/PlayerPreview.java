@@ -48,10 +48,20 @@ public final class PlayerPreview {
         org.joml.Quaternionf rotation = new org.joml.Quaternionf()
                 .rotateZ((float) Math.PI)
                 .rotateX((float) Math.toRadians(pitchOffset));
+        // Match vanilla's entity-preview framing: translate from the feet to
+        // the entity's vertical midpoint, then add a small camera-space lift.
+        // The requested GUI size must be normalized by the player's actual scale.
+        float playerScale = player.getScale();
+        float safeScale = Math.max(0.001f, playerScale);
+        org.joml.Vector3f translation = new org.joml.Vector3f(
+                0.0f,
+                player.getHeight() / 2.0f + 0.0625f * playerScale,
+                0.0f
+        );
         context.addEntity(
                 renderState,
-                (float) size,
-                new org.joml.Vector3f(0.0f, 0.0625f, 0.0f),
+                size / safeScale,
+                translation,
                 rotation,
                 null,
                 x1, y1, x2, y2
