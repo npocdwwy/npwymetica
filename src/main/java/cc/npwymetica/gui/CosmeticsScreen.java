@@ -44,10 +44,12 @@ public class CosmeticsScreen extends Screen {
 
     @Override
     protected void init() {
-        showPreview = this.width >= 620;
+        // Keep the live 3D player preview visible at every GUI scale.
+        // Compact layouts reserve a narrow right-hand preview rail.
+        showPreview = true;
         compactLayout = this.width < 620;
         rowHeight = compactLayout ? 48 : 28;
-        listWidth = Math.max(120, this.width - (showPreview ? 180 : 40));
+        listWidth = Math.max(120, this.width - (compactLayout ? 132 : 180));
 
         searchBox = new TextFieldWidget(this.textRenderer, 20, 34,
                 compactLayout ? 140 : 160, 18, Text.literal("Search"));
@@ -267,10 +269,11 @@ public class CosmeticsScreen extends Screen {
     }
 
     private void renderPreview(DrawContext context, int mouseX, int mouseY, float delta) {
-        int panelX = this.width - 156;
+        int panelW = compactLayout ? 104 : 140;
+        int panelX = this.width - panelW - (compactLayout ? 8 : 16);
         int panelY = contentTop;
-        int panelW = 140;
-        int panelH = Math.min(200, Math.max(100, this.height - contentTop - 48));
+        int panelH = Math.min(compactLayout ? 150 : 200,
+                Math.max(96, this.height - contentTop - 48));
 
         context.fill(panelX, panelY, panelX + panelW, panelY + panelH, 0xCC101018);
         context.fill(panelX, panelY, panelX + panelW, panelY + 1, 0xFF7A6AFF);
@@ -280,8 +283,9 @@ public class CosmeticsScreen extends Screen {
         context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("Player"),
                 panelX + panelW / 2, panelY + 4, 0xFFFFFF);
 
-        PlayerPreview.draw(context, panelX + 8, panelY + 18, panelX + panelW - 8,
-                panelY + panelH - 8, 55, (float) mouseX, (float) mouseY, delta);
+        PlayerPreview.draw(context, panelX + 4, panelY + 18, panelX + panelW - 4,
+                panelY + panelH - 6, compactLayout ? 40 : 55,
+                (float) mouseX, (float) mouseY, delta);
 
         if (previewId != null) {
             Cosmetic cos = manager.getCosmetic(previewId);
