@@ -206,11 +206,11 @@ public final class CosmeticFeatureRenderer
                                      AttachPoint point) {
         switch (point) {
             case HEAD -> model.head.applyTransform(matrices);
-            case BODY, CAPE -> model.body.applyTransform(matrices);
-            case LEFT_ARM -> model.leftArm.applyTransform(matrices);
-            case RIGHT_ARM -> model.rightArm.applyTransform(matrices);
-            case LEFT_LEG -> model.leftLeg.applyTransform(matrices);
-            case RIGHT_LEG -> model.rightLeg.applyTransform(matrices);
+            case NECK, BODY, WAIST, BACK, CAPE -> model.body.applyTransform(matrices);
+            case LEFT_SHOULDER, LEFT_ARM, LEFT_HAND -> model.leftArm.applyTransform(matrices);
+            case RIGHT_SHOULDER, RIGHT_ARM, RIGHT_HAND -> model.rightArm.applyTransform(matrices);
+            case LEFT_LEG, LEFT_FOOT -> model.leftLeg.applyTransform(matrices);
+            case RIGHT_LEG, RIGHT_FOOT -> model.rightLeg.applyTransform(matrices);
         }
     }
 
