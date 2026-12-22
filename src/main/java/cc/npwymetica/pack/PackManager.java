@@ -9,7 +9,6 @@ import cc.npwymetica.cosmetic.Transform;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
-import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -27,16 +26,16 @@ import java.util.List;
 public final class PackManager {
     private static PackManager INSTANCE;
     private final Path packsDir;
-    private final Path configDir;
+    private final Path dataDir;
     private final Path dataFile;
     private final Path backupDir;
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
 
     private PackManager() {
-        configDir = FabricLoader.getInstance().getConfigDir().resolve("npwymetica");
-        packsDir = configDir.resolve("packs");
-        dataFile = configDir.resolve("equipped.json");
-        backupDir = configDir.resolve("backups");
+        dataDir = cc.npwymetica.cosmetic.ModDataPaths.getDataDir();
+        packsDir = dataDir.resolve("packs");
+        dataFile = dataDir.resolve("equipped.json");
+        backupDir = dataDir.resolve("backups");
         try {
             Files.createDirectories(packsDir);
             Files.createDirectories(backupDir);
@@ -104,7 +103,7 @@ public final class PackManager {
             if (!candidate.startsWith(backupDir.toAbsolutePath().normalize())
                     || !Files.isRegularFile(candidate)) return false;
             backupEquipped(); // snapshot current first
-            Files.createDirectories(configDir);
+            Files.createDirectories(dataDir);
             Files.copy(candidate, dataFile, StandardCopyOption.REPLACE_EXISTING);
             // Do not call reload(): it flushes the current in-memory state and would
             // immediately overwrite the backup we just restored.
