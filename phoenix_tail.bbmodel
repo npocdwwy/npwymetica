@@ -1,0 +1,374 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "free",
+    "box_uv": true
+  },
+  "name": "Phoenix Flame Tail",
+  "resolution": {
+    "width": 64,
+    "height": 64
+  },
+  "elements": [
+    {
+      "name": "tail_base",
+      "type": "cube",
+      "uuid": "cube-0000-4000-8000-000000000027",
+      "from": [
+        -2,
+        8,
+        3
+      ],
+      "to": [
+        2,
+        14,
+        6
+      ],
+      "origin": [
+        0,
+        12,
+        4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "visibility": true
+    },
+    {
+      "name": "left_feather",
+      "type": "cube",
+      "uuid": "cube-0000-4000-8000-000000000028",
+      "from": [
+        -4,
+        3,
+        4
+      ],
+      "to": [
+        -1,
+        12,
+        6
+      ],
+      "origin": [
+        -2,
+        9,
+        5
+      ],
+      "rotation": [
+        0,
+        0,
+        -20
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "visibility": true
+    },
+    {
+      "name": "left_tip",
+      "type": "cube",
+      "uuid": "cube-0000-4000-8000-000000000029",
+      "from": [
+        -4,
+        1,
+        4
+      ],
+      "to": [
+        -2,
+        5,
+        6
+      ],
+      "origin": [
+        -2,
+        9,
+        5
+      ],
+      "rotation": [
+        0,
+        0,
+        -20
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "visibility": true
+    },
+    {
+      "name": "center_feather",
+      "type": "cube",
+      "uuid": "cube-0000-4000-8000-000000000030",
+      "from": [
+        -1,
+        0,
+        5
+      ],
+      "to": [
+        1,
+        12,
+        7
+      ],
+      "origin": [
+        0,
+        8,
+        6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "visibility": true
+    },
+    {
+      "name": "center_tip",
+      "type": "cube",
+      "uuid": "cube-0000-4000-8000-000000000031",
+      "from": [
+        -1,
+        0,
+        5
+      ],
+      "to": [
+        1,
+        4,
+        7
+      ],
+      "origin": [
+        0,
+        8,
+        6
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "visibility": true
+    },
+    {
+      "name": "right_feather",
+      "type": "cube",
+      "uuid": "cube-0000-4000-8000-000000000032",
+      "from": [
+        1,
+        3,
+        4
+      ],
+      "to": [
+        4,
+        12,
+        6
+      ],
+      "origin": [
+        2,
+        9,
+        5
+      ],
+      "rotation": [
+        0,
+        0,
+        20
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "visibility": true
+    },
+    {
+      "name": "right_tip",
+      "type": "cube",
+      "uuid": "cube-0000-4000-8000-000000000033",
+      "from": [
+        2,
+        1,
+        4
+      ],
+      "to": [
+        4,
+        5,
+        6
+      ],
+      "origin": [
+        2,
+        9,
+        5
+      ],
+      "rotation": [
+        0,
+        0,
+        20
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "visibility": true
+    }
+  ],
+  "outliner": [
+    {
+      "name": "tail_root",
+      "uuid": "b0ne-0000-4000-8000-000000000014",
+      "origin": [
+        0,
+        12,
+        4
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "children": [
+        {
+          "name": "left_flame",
+          "uuid": "b0ne-0000-4000-8000-000000000015",
+          "origin": [
+            -2,
+            9,
+            5
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "children": [
+            "cube-0000-4000-8000-000000000028",
+            "cube-0000-4000-8000-000000000029"
+          ]
+        },
+        {
+          "name": "center_flame",
+          "uuid": "b0ne-0000-4000-8000-000000000016",
+          "origin": [
+            0,
+            8,
+            6
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "children": [
+            "cube-0000-4000-8000-000000000030",
+            "cube-0000-4000-8000-000000000031"
+          ]
+        },
+        {
+          "name": "right_flame",
+          "uuid": "b0ne-0000-4000-8000-000000000017",
+          "origin": [
+            2,
+            9,
+            5
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "children": [
+            "cube-0000-4000-8000-000000000032",
+            "cube-0000-4000-8000-000000000033"
+          ]
+        },
+        "cube-0000-4000-8000-000000000027"
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "phoenix_tail",
+      "id": "0",
+      "path": "",
+      "width": 64,
+      "height": 64,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABKUlEQVR42u2bMQ6CQBBFB4M1jY3XoLGx9wTWegNPQMUJvMFew97GhrNIbYEVRgkCia7u7LypCAQID+bP7M+QXLeLRgbicL4NHZbjei6az5+J8TAPIO3bmRX5Y9uJyH5z4QsAAAAMaUBdVpPLiPZIdsusibnOu9Pq7cslBQAAgH4RjCm6Oa8awHOHOuXhSAEATNAATXXe9Rz79P6qNMDHqhQNAAAAAAAAyxG9HzB2Pp2grwuPOTFoAAAAELcGtAuXMRVWAcCHE6PKD3ADtZf5AETQgAjGPB+QWnvj3Q4VDQAAfgB+ACkAAAAAAAAAsNoHWP9fIOjFUFbkL2YM8wFoAAC+HkFrQF1W3qfVfwag68SEYrORAv+q0+1+/AArIsh8AH0AAAAAgADjDod0kaSDO5lZAAAAAElFTkSuQmCC"
+    }
+  ],
+  "animations": [
+    {
+      "name": "Flame Sway",
+      "uuid": "anim-0000-4000-8000-000000000013",
+      "loop": "loop",
+      "length": 2.4,
+      "animators": {
+        "undefined": {
+          "name": "right_flame",
+          "type": "bone",
+          "keyframes": [
+            {
+              "channel": "rotation",
+              "time": 0,
+              "interpolation": "linear",
+              "data_points": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "z": 10
+                }
+              ]
+            },
+            {
+              "channel": "rotation",
+              "time": 1.2,
+              "interpolation": "linear",
+              "data_points": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "z": -18
+                }
+              ]
+            },
+            {
+              "channel": "rotation",
+              "time": 2.4,
+              "interpolation": "linear",
+              "data_points": [
+                {
+                  "x": 0,
+                  "y": 0,
+                  "z": 10
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "npwymetica": {
+    "id": "phoenix_tail",
+    "name": "Phoenix Flame Tail",
+    "type": "ANIMATED_CAPE",
+    "attachPoint": "CAPE",
+    "defaultAnimation": "Flame Sway",
+    "defaultTransform": {
+      "offsetY": 0,
+      "offsetZ": 2
+    },
+    "glow": true,
+    "cull": false,
+    "lodDistance": 48,
+    "lodSimplify": true
+  }
+}
