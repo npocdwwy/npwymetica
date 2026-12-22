@@ -213,6 +213,24 @@ public final class RemoteCosmeticManager {
         return object.has(key) ? object.get(key).getAsFloat() : fallback;
     }
 
+    public static void removeEntity(int entityId) {
+        EQUIPPED.remove(entityId);
+        PENDING_STATES.remove(entityId);
+        MODELS.remove(entityId);
+        String prefix = entityId + ":";
+        TRANSFERS.keySet().removeIf(key -> key.startsWith(prefix));
+        Path playerDir = ModDataPaths.getDataDir().resolve("remote_models").resolve(Integer.toString(entityId));
+        try {
+            if (Files.exists(playerDir)) {
+                try (var walk = Files.walk(playerDir)) {
+                    for (Path path : walk.sorted(java.util.Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
+                }
+            }
+        } catch (IOException e) {
+            Npwymetica.LOGGER.warn("Could not clean remote cosmetic cache for entity {}", entityId, e);
+        }
+    }
+
     public static void clear() {
         EQUIPPED.clear();
         PENDING_STATES.clear();
