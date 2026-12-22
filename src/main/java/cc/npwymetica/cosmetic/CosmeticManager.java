@@ -70,7 +70,7 @@ public class CosmeticManager {
                 stream.filter(p -> {
                     String name = p.getFileName().toString().toLowerCase();
                     return name.endsWith(".json") || name.endsWith(".bbmodel");
-                }).sorted().forEach(this::loadSingleCosmetic);
+                }).sorted().limit(128).forEach(this::loadSingleCosmetic);
             }
             Npwymetica.LOGGER.info("Loaded {} cosmetics", available.size());
         } catch (IOException e) {
