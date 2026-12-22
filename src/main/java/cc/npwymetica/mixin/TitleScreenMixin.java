@@ -8,15 +8,11 @@ import cc.npwymetica.gui.MusicScreen;
 import cc.npwymetica.gui.PlayerPreview;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.Element;
-import net.minecraft.client.gui.Drawable;
-import net.minecraft.client.gui.Selectable;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -25,9 +21,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class TitleScreenMixin {
     @Shadow public int width;
     @Shadow public int height;
-
-    @Shadow
-    protected abstract <T extends Element & Drawable & Selectable> T addDrawableChild(T drawableElement);
 
     @Inject(method = "init", at = @At("TAIL"))
     private void npwymetica$addQuickAccessButtons(CallbackInfo ci) {
@@ -42,7 +35,7 @@ public abstract class TitleScreenMixin {
             int gap = 5;
             int buttonWidth = (panelWidth - 18 - gap) / 2;
 
-            addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button ->
+            ((ScreenAccessor)(Object)this).npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button ->
                     MinecraftClient.getInstance().setScreen(new MusicScreen(parent)))
                     .dimensions(panelX + 6, buttonY, buttonWidth, 20).build());
             addDrawableChild(ButtonWidget.builder(Text.literal("Style"), button ->
