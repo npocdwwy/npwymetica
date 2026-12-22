@@ -321,20 +321,37 @@ public final class BackgroundManager {
     }
 
     private BufferedImage fitImage(BufferedImage source, int targetWidth, int targetHeight) {
-        // Fit the entire source inside the screen bounds. Using the larger scale
-        // factor crops the image heavily on screens with a different aspect ratio.
-        // Contain keeps the complete image visible and centers it on a dark canvas.
+        // Fill the canvas with an enlarged, softly blurred copy of the same image.
+        // A low-resolution intermediate gives an inexpensive blur approximation,
+        // which is important because this method also processes video frames.
         BufferedImage target = new BufferedImage(targetWidth, targetHeight, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = target.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-        g.setColor(java.awt.Color.BLACK);
+
+        int blurWidth = Math.max(1, targetWidth / 12);
+        int blurHeight = Math.max(1, targetHeight / 12);
+        BufferedImage blurred = new BufferedImage(blurWidth, blurHeight, BufferedImage.TYPE_INT_RGB);
+        Graphics2D bg = blurred.createGraphics();
+        bg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        double coverScale = Math.max((double) blurWidth / source.getWidth(),
+                (double) blurHeight / source.getHeight());
+        int coverWidth = Math.max(1, (int) Math.ceil(source.getWidth() * coverScale));
+        int coverHeight = Math.max(1, (int) Math.ceil(source.getHeight() * coverScale));
+        bg.drawImage(source, (blurWidth - coverWidth) / 2, (blurHeight - coverHeight) / 2,
+                coverWidth, coverHeight, null);
+        bg.dispose();
+        g.drawImage(blurred, 0, 0, targetWidth, targetHeight, null);
+        // Slightly darken the blurred fill so the sharp foreground remains clear.
+        g.setColor(new java.awt.Color(0, 0, 0, 72));
         g.fillRect(0, 0, targetWidth, targetHeight);
 
-        double scale = Math.min((double) targetWidth / source.getWidth(),
+        // Keep the complete, sharp source image visible in the foreground.
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        double containScale = Math.min((double) targetWidth / source.getWidth(),
                 (double) targetHeight / source.getHeight());
-        int scaledWidth = Math.max(1, (int) Math.round(source.getWidth() * scale));
-        int scaledHeight = Math.max(1, (int) Math.round(source.getHeight() * scale));
+        int scaledWidth = Math.max(1, (int) Math.round(source.getWidth() * containScale));
+        int scaledHeight = Math.max(1, (int) Math.round(source.getHeight() * containScale));
         int x = (targetWidth - scaledWidth) / 2;
         int y = (targetHeight - scaledHeight) / 2;
         g.drawImage(source, x, y, scaledWidth, scaledHeight, null);
