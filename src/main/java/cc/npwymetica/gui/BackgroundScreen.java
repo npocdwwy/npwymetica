@@ -90,15 +90,12 @@ public final class BackgroundScreen extends Screen {
                 backgrounds.selectFile(video, name);
                 clearAndInit();
             }).dimensions(rightX, y, selectWidth, 21).build());
+            int playlistButtonWidth = Math.min(86, Math.max(68, rightWidth / 3));
             this.addDrawableChild(ButtonWidget.builder(Text.literal(
-                    backgrounds.isInPlaylist(video, name) ? "In playlist" : "+ Playlist"), b -> {
+                    backgrounds.isInPlaylist(video, name) ? "In list" : "+ List"), b -> {
                 backgrounds.togglePlaylist(video, name);
                 clearAndInit();
-            }).dimensions(rightX + selectWidth + 5, y, Math.max(65, rightWidth - selectWidth - 5), 21).build());
-            this.addDrawableChild(ButtonWidget.builder(Text.literal(trim(name, 90)), b -> {
-                backgrounds.selectFile(video, name);
-                clearAndInit();
-            }).dimensions(rightX + selectWidth + 5, y, Math.max(65, rightWidth - selectWidth - 5), 21).build());
+            }).dimensions(rightX + selectWidth + 5, y, playlistButtonWidth, 21).build());
         }
     }
 
@@ -132,6 +129,15 @@ public final class BackgroundScreen extends Screen {
         if (files.isEmpty()) {
             context.drawTextWithShadow(textRenderer, Text.literal("No supported media found."),
                     rightX + 8, 88, 0xFFBBBBBB);
+        } else {
+            int rowHeight = 25;
+            int selectWidth = Math.max(58, (width - rightX - 18) / 3);
+            int nameX = rightX + selectWidth + 5 + Math.min(86, Math.max(68, (width - rightX - 18) / 3)) + 8;
+            int maxChars = Math.max(8, (width - nameX - 20) / 6);
+            for (int i = 0; i < Math.min(Math.max(1, (height - 120) / rowHeight), files.size() - fileScroll); i++) {
+                context.drawTextWithShadow(textRenderer, Text.literal(trim(files.get(fileScroll + i), maxChars)),
+                        nameX, 85 + i * rowHeight, 0xFFFFFFFF);
+            }
         }
         context.drawTextWithShadow(textRenderer,
                 Text.literal("Scroll to browse. Select makes a file play by itself; + Playlist adds it to the rotation."),
