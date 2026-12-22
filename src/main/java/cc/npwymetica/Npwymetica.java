@@ -45,8 +45,9 @@ public class Npwymetica implements ModInitializer {
             if (!"stop".equals(emoteId) && !EmoteLibrary.isValid(emoteId)
                     && !emoteId.matches("custom_[a-z0-9_-]{1,57}")) return;
             EmotePayload update = new EmotePayload(sender.getId(), emoteId);
-            for (ServerPlayerEntity viewer : PlayerLookup.tracking(sender)) ServerPlayNetworking.send(viewer, update);
-            ServerPlayNetworking.send(sender, update);
+            for (ServerPlayerEntity viewer : PlayerLookup.tracking(sender))
+                if (ServerPlayNetworking.canSend(viewer, EmotePayload.ID)) ServerPlayNetworking.send(viewer, update);
+            if (ServerPlayNetworking.canSend(sender, EmotePayload.ID)) ServerPlayNetworking.send(sender, update);
         });
 
         ServerPlayNetworking.registerGlobalReceiver(CosmeticStatePayload.ID, (payload, context) -> {
@@ -58,7 +59,8 @@ public class Npwymetica implements ModInitializer {
                 if (!state.isJsonArray() || state.getAsJsonArray().size() > 16) return;
             } catch (Exception ignored) { return; }
             CosmeticStatePayload update = new CosmeticStatePayload(sender.getId(), payload.stateJson());
-            for (ServerPlayerEntity viewer : PlayerLookup.tracking(sender)) ServerPlayNetworking.send(viewer, update);
+            for (ServerPlayerEntity viewer : PlayerLookup.tracking(sender))
+                if (ServerPlayNetworking.canSend(viewer, CosmeticStatePayload.ID)) ServerPlayNetworking.send(viewer, update);
         });
 
         ServerPlayNetworking.registerGlobalReceiver(CosmeticModelChunkPayload.ID, (payload, context) -> {
@@ -81,12 +83,13 @@ public class Npwymetica implements ModInitializer {
             if (window.bytes + incomingBytes > MAX_BYTES_PER_WINDOW) return;
             window.bytes += incomingBytes;
             for (ServerPlayerEntity viewer : PlayerLookup.tracking(sender))
-                ServerPlayNetworking.send(viewer, payload);
+                if (ServerPlayNetworking.canSend(viewer, CosmeticModelChunkPayload.ID))
+                    ServerPlayNetworking.send(viewer, payload);
         });
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             for (ServerPlayerEntity viewer : server.getPlayerManager().getPlayerList())
-                if (viewer != handler.player)
+                if (viewer != handler.player && ServerPlayNetworking.canSend(viewer, CosmeticSyncRequestPayload.ID))
                     ServerPlayNetworking.send(viewer, new CosmeticSyncRequestPayload("player_joined"));
         });
 
@@ -96,8 +99,10 @@ public class Npwymetica implements ModInitializer {
             CosmeticStatePayload clear = new CosmeticStatePayload(entityId, "[]");
             EmotePayload stop = new EmotePayload(entityId, "stop");
             for (ServerPlayerEntity viewer : server.getPlayerManager().getPlayerList()) {
-                ServerPlayNetworking.send(viewer, clear);
-                ServerPlayNetworking.send(viewer, stop);
+                if (ServerPlayNetworking.canSend(viewer, CosmeticStatePayload.ID))
+                    ServerPlayNetworking.send(viewer, clear);
+                if (ServerPlayNetworking.canSend(viewer, EmotePayload.ID))
+                    ServerPlayNetworking.send(viewer, stop);
             }
         });
         LOGGER.info("Npwymetica LAN cosmetics and emote relay initialized.");
