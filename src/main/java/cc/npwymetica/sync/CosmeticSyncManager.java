@@ -38,6 +38,8 @@ public final class CosmeticSyncManager {
     private static String transferStatus = "";
     private static final int MAX_BUNDLE_BYTES = 2 * 1024 * 1024;
     private static final Set<String> SENT_MODELS = new HashSet<>();
+    private static final java.util.Map<String, Long> SENT_AT = new java.util.HashMap<>();
+    private static final long RETRY_AFTER_MS = 15_000L;
     private static String lastState;
     private static long lastCheck;
     private static Boolean sharingEnabled;
@@ -57,8 +59,7 @@ public final class CosmeticSyncManager {
 
     public static void setSharingEnabled(boolean enabled) {
         sharingEnabled = enabled;
-        SENT_MODELS.clear();
-        OUTGOING.clear(); queuedTotal = 0; queuedSent = 0; queuedBytes = 0; QUEUED_OR_SENT.clear(); transferStatus = "";
+        resetTransfers();
         lastState = null;
         try {
             Path file = ModDataPaths.getDataDir().resolve("sharing.json");
@@ -73,15 +74,13 @@ public final class CosmeticSyncManager {
     }
 
     public static void onJoin() {
-        SENT_MODELS.clear();
-        OUTGOING.clear(); queuedTotal = 0; queuedSent = 0; transferStatus = "";
+        resetTransfers();
         lastState = null;
         syncNow(true);
     }
 
     public static void onDisconnect() {
-        SENT_MODELS.clear();
-        OUTGOING.clear(); queuedTotal = 0; queuedSent = 0; transferStatus = "";
+        resetTransfers();
         lastState = null;
         RemoteCosmeticManager.clear();
     }
@@ -115,10 +114,14 @@ public final class CosmeticSyncManager {
             try {
                 byte[] bundle = createBundle(source);
                 String fingerprint = cosmetic.id + ":" + sha256(bundle);
-                if ((force || !SENT_MODELS.contains(fingerprint)) && !QUEUED_OR_SENT.contains(fingerprint)) {
+                long now = System.currentTimeMillis();
+                boolean retryDue = now - SENT_AT.getOrDefault(fingerprint, 0L) >= RETRY_AFTER_MS;
+                if ((force || !SENT_MODELS.contains(fingerprint) || retryDue)
+                        && !QUEUED_OR_SENT.contains(fingerprint)) {
                     if (bundle.length <= MAX_BUNDLE_BYTES) {
                         if (sendBundle(client.player.getId(), RemoteCosmeticManager.remoteId(client.player.getId(), cosmetic.id), bundle)) {
                             SENT_MODELS.add(fingerprint);
+                            SENT_AT.put(fingerprint, now);
                             QUEUED_OR_SENT.add(fingerprint);
                         }
                     }
@@ -186,7 +189,7 @@ public final class CosmeticSyncManager {
     private static void pumpOutgoing() {
         var client = net.minecraft.client.MinecraftClient.getInstance();
         if (client.player == null || !ClientPlayNetworking.canSend(CosmeticModelChunkPayload.ID)) {
-            OUTGOING.clear(); queuedTotal = 0; queuedSent = 0; queuedBytes = 0; transferStatus = "";
+            resetTransfers();
             return;
         }
         int sent = 0;
@@ -203,6 +206,17 @@ public final class CosmeticSyncManager {
         } else {
             transferStatus = "Sending models " + queuedSent + "/" + queuedTotal;
         }
+    }
+
+    private static void resetTransfers() {
+        SENT_MODELS.clear();
+        SENT_AT.clear();
+        QUEUED_OR_SENT.clear();
+        OUTGOING.clear();
+        queuedTotal = 0;
+        queuedSent = 0;
+        queuedBytes = 0;
+        transferStatus = "";
     }
 
     public static String getTransferStatus() { return transferStatus; }
