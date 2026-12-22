@@ -1,6 +1,7 @@
 package cc.npwymetica.client;
 
 import cc.npwymetica.Npwymetica;
+import cc.npwymetica.background.BackgroundManager;
 import cc.npwymetica.cosmetic.CosmeticManager;
 import cc.npwymetica.emote.EmoteManager;
 import cc.npwymetica.emote.EmoteAssetManager;
@@ -58,6 +59,7 @@ public class NpwymeticaClient implements ClientModInitializer {
             CosmeticManager.getInstance().flushSync(true);
             EmoteManager.clear();
             RemoteCosmeticManager.clear();
+            BackgroundManager.getInstance().shutdown();
         });
 
         final boolean[] assetsLoaded = {false};
@@ -71,6 +73,7 @@ public class NpwymeticaClient implements ClientModInitializer {
             }
             CosmeticManager.getInstance().tickSync();
             CosmeticSyncManager.tick();
+            BackgroundManager.getInstance().tick(client);
             while (openMenuKey.wasPressed()) if (client.player != null) client.setScreen(new CosmeticsScreen());
             while (openEmotesKey.wasPressed())
                 if (client.player != null) client.setScreen(new EmoteScreen(client.currentScreen));
