@@ -33,6 +33,7 @@ public final class EmoteAssetManager {
         try (var files = Files.list(dir)) {
             files.filter(Files::isRegularFile)
                     .filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".bbmodel"))
+                    .sorted(Comparator.comparing(path -> path.getFileName().toString().toLowerCase(Locale.ROOT)))
                     .limit(64)
                     .forEach(EmoteAssetManager::load);
         } catch (IOException e) {
@@ -52,8 +53,10 @@ public final class EmoteAssetManager {
         for (AnimClip clip : model.animations) {
             if (clip == null || clip.name == null || clip.name.isBlank()) continue;
             String safeClip = clip.name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "_");
+            String stableSuffix = Integer.toHexString((base + "\u0000" + clip.name).hashCode());
             String id = "custom_" + safeBase + "_" + safeClip;
-            if (id.length() > 64) id = id.substring(0, 64);
+            if (id.length() > 54) id = id.substring(0, 54);
+            id = id + "_" + stableSuffix;
             ASSETS.putIfAbsent(id, new Asset(model.getDisplayName() + " / " + clip.name, model, clip));
         }
     }
