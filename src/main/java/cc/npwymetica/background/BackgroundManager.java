@@ -10,7 +10,6 @@ import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.Util;
 import org.jcodec.api.FrameGrab;
 import org.jcodec.api.awt.AWTUtil;
 import org.jcodec.common.io.NIOUtils;
@@ -42,6 +41,7 @@ public final class BackgroundManager {
     private volatile long frameVersion;
     private long uploadedFrameVersion = -1;
     private Thread videoThread;
+    private volatile long videoGeneration;
     private Path currentVideo;
     private NativeImageBackedTexture texture;
     private List<Path> images = List.of();
@@ -100,19 +100,21 @@ public final class BackgroundManager {
     }
 
     private void scanFiles() throws IOException {
-        images = Files.list(imageDirectory)
-                .filter(Files::isRegularFile)
-                .filter(p -> {
-                    String n = p.getFileName().toString().toLowerCase(Locale.ROOT);
-                    return n.endsWith(".png") || n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".webp");
-                })
-                .sorted(Comparator.comparing(p -> p.getFileName().toString().toLowerCase(Locale.ROOT)))
-                .limit(128).toList();
-        videos = Files.list(videoDirectory)
-                .filter(Files::isRegularFile)
-                .filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".mp4"))
-                .sorted(Comparator.comparing(p -> p.getFileName().toString().toLowerCase(Locale.ROOT)))
-                .limit(32).toList();
+        try (var stream = Files.list(imageDirectory)) {
+            images = stream.filter(Files::isRegularFile)
+                    .filter(p -> {
+                        String n = p.getFileName().toString().toLowerCase(Locale.ROOT);
+                        return n.endsWith(".png") || n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".webp");
+                    })
+                    .sorted(Comparator.comparing(p -> p.getFileName().toString().toLowerCase(Locale.ROOT)))
+                    .limit(128).toList();
+        }
+        try (var stream = Files.list(videoDirectory)) {
+            videos = stream.filter(Files::isRegularFile)
+                    .filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".mp4"))
+                    .sorted(Comparator.comparing(p -> p.getFileName().toString().toLowerCase(Locale.ROOT)))
+                    .limit(32).toList();
+        }
         imageIndex = images.isEmpty() ? -1 : Math.floorMod(imageIndex, images.size());
     }
 
@@ -237,19 +239,20 @@ public final class BackgroundManager {
             return;
         }
         currentVideo = selected;
+        long generation = ++videoGeneration;
         videoRunning.set(true);
-        videoThread = new Thread(() -> decodeLoop(selected), "Npwymetica-Background-Video");
+        videoThread = new Thread(() -> decodeLoop(selected, generation), "Npwymetica-Background-Video");
         videoThread.setDaemon(true);
         videoThread.start();
     }
 
-    private void decodeLoop(Path video) {
-        while (videoRunning.get()) {
+    private void decodeLoop(Path video, long generation) {
+        while (videoRunning.get() && generation == videoGeneration) {
             SeekableByteChannel channel = null;
             try {
                 channel = NIOUtils.readableChannel(video.toFile());
                 FrameGrab grab = FrameGrab.createFrameGrab(channel);
-                while (videoRunning.get()) {
+                while (videoRunning.get() && generation == videoGeneration) {
                     long started = System.nanoTime();
                     var picture = grab.getNativeFrame();
                     if (picture == null) break;
@@ -273,15 +276,16 @@ public final class BackgroundManager {
             } finally {
                 NIOUtils.closeQuietly(channel);
             }
-            if (videoRunning.get()) {
+            if (videoRunning.get() && generation == videoGeneration) {
                 try { Thread.sleep(250); }
                 catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
             }
         }
-        videoRunning.set(false);
+        if (generation == videoGeneration) videoRunning.set(false);
     }
 
     private synchronized void stopVideo() {
+        videoGeneration++;
         videoRunning.set(false);
         if (videoThread != null) {
             videoThread.interrupt();
