@@ -24,6 +24,8 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 
 import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Client-local cosmetic renderer using the queued rendering API introduced
@@ -56,7 +58,13 @@ public final class CosmeticFeatureRenderer
         float distToCamera = (float) Math.sqrt(Math.max(0.0, state.squaredDistanceToCamera));
         PlayerEntityModel model = getContextModel();
 
-        for (EquippedCosmetic eq : manager.getAllEquipped()) {
+        List<EquippedCosmetic> renderList = new ArrayList<>(manager.getAllEquipped());
+        Cosmetic previewCosmetic = manager.getPreviewCosmetic();
+        if (previewCosmetic != null && !manager.isEquipped(previewCosmetic.id)) {
+            renderList.add(new EquippedCosmetic(previewCosmetic));
+        }
+
+        for (EquippedCosmetic eq : renderList) {
             Cosmetic cosmetic = eq.cosmetic;
             if (cosmetic == null) continue;
 
