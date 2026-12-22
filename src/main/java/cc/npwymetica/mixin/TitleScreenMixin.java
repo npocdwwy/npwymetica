@@ -13,25 +13,21 @@ import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(TitleScreen.class)
 public abstract class TitleScreenMixin {
-    @Shadow public int width;
-    @Shadow public int height;
-
     @Inject(method = "init", at = @At("TAIL"))
     private void npwymetica$addQuickAccessButtons(CallbackInfo ci) {
         Screen parent = (Screen)(Object)this;
 
-        if (width >= 700 && height >= 360) {
-            int panelWidth = Math.min(190, Math.max(166, width / 5));
-            int panelHeight = Math.min(276, height - 72);
+        if (((ScreenAccessor)(Object)this).npwymetica$getWidth() >= 700 && ((ScreenAccessor)(Object)this).npwymetica$getHeight() >= 360) {
+            int panelWidth = Math.min(190, Math.max(166, ((ScreenAccessor)(Object)this).npwymetica$getWidth() / 5));
+            int panelHeight = Math.min(276, ((ScreenAccessor)(Object)this).npwymetica$getHeight() - 72);
             int panelX = 12;
-            int panelY = Math.max(36, (height - panelHeight) / 2);
+            int panelY = Math.max(36, (((ScreenAccessor)(Object)this).npwymetica$getHeight() - panelHeight) / 2);
             int buttonY = panelY + panelHeight - 48;
             int gap = 5;
             int buttonWidth = (panelWidth - 18 - gap) / 2;
@@ -49,7 +45,7 @@ public abstract class TitleScreenMixin {
             int buttonWidth = 58;
             int gap = 4;
             int totalWidth = buttonWidth * 3 + gap * 2;
-            int startX = Math.max(4, screenWidth - totalWidth - 8);
+            int startX = Math.max(4, ((ScreenAccessor)(Object)this).npwymetica$getWidth() - totalWidth - 8);
             ((ScreenAccessor)(Object)this).npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button ->
                     MinecraftClient.getInstance().setScreen(new MusicScreen(parent)))
                     .dimensions(startX, 8, buttonWidth, 20).build());
@@ -75,11 +71,11 @@ public abstract class TitleScreenMixin {
     @Inject(method = "render", at = @At("HEAD"))
     private void npwymetica$renderCharacterCardBackground(DrawContext context, int mouseX, int mouseY,
                                                            float delta, CallbackInfo ci) {
-        if (width < 700 || height < 360) return;
-        int panelWidth = Math.min(190, Math.max(166, width / 5));
-        int panelHeight = Math.min(276, height - 72);
+        if (((ScreenAccessor)(Object)this).npwymetica$getWidth() < 700 || ((ScreenAccessor)(Object)this).npwymetica$getHeight() < 360) return;
+        int panelWidth = Math.min(190, Math.max(166, ((ScreenAccessor)(Object)this).npwymetica$getWidth() / 5));
+        int panelHeight = Math.min(276, ((ScreenAccessor)(Object)this).npwymetica$getHeight() - 72);
         int panelX = 12;
-        int panelY = Math.max(36, (height - panelHeight) / 2);
+        int panelY = Math.max(36, (((ScreenAccessor)(Object)this).npwymetica$getHeight() - panelHeight) / 2);
         int panelBottom = panelY + panelHeight;
 
         // Draw the card before vanilla widgets so it cannot cover the quick-access buttons.
@@ -93,14 +89,14 @@ public abstract class TitleScreenMixin {
     @Inject(method = "render", at = @At("TAIL"))
     private void npwymetica$renderCharacterPreview(DrawContext context, int mouseX, int mouseY,
                                                     float delta, CallbackInfo ci) {
-        if (width < 700 || height < 360) return;
+        if (((ScreenAccessor)(Object)this).npwymetica$getWidth() < 700 || ((ScreenAccessor)(Object)this).npwymetica$getHeight() < 360) return;
 
         EmoteManager.setPreview(EmoteManager.getTitleScreenEmote());
 
-        int panelWidth = Math.min(190, Math.max(166, width / 5));
-        int panelHeight = Math.min(276, height - 72);
+        int panelWidth = Math.min(190, Math.max(166, ((ScreenAccessor)(Object)this).npwymetica$getWidth() / 5));
+        int panelHeight = Math.min(276, ((ScreenAccessor)(Object)this).npwymetica$getHeight() - 72);
         int panelX = 12;
-        int panelY = Math.max(36, (height - panelHeight) / 2);
+        int panelY = Math.max(36, (((ScreenAccessor)(Object)this).npwymetica$getHeight() - panelHeight) / 2);
         int panelBottom = panelY + panelHeight;
 
         // Character details are drawn after vanilla widgets; the card background is drawn at render HEAD.
