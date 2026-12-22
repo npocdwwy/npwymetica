@@ -18,12 +18,40 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.Collections;
+import java.util.WeakHashMap;
 
 /** Loads Blockbench animation rigs that pose the vanilla player skeleton. */
 public final class EmoteAssetManager {
     private record Asset(String name, Cosmetic model, AnimClip clip) {}
     private static final Map<String, Asset> ASSETS = new ConcurrentHashMap<>();
+    private record BasePose(float x, float y, float z, float scaleX, float scaleY, float scaleZ) {}
+    private static final Map<ModelPart, BasePose> BASE_POSES =
+            Collections.synchronizedMap(new WeakHashMap<>());
     private EmoteAssetManager() {}
+
+    /** Restore positions and scales changed by a previous custom emote before vanilla poses this frame. */
+    public static void reset(Map<String, ModelPart> playerParts) {
+        synchronized (BASE_POSES) {
+            for (ModelPart part : playerParts.values()) {
+                BasePose base = BASE_POSES.get(part);
+                if (base == null) continue;
+                part.originX = base.x();
+                part.originY = base.y();
+                part.originZ = base.z();
+                part.xScale = base.scaleX();
+                part.yScale = base.scaleY();
+                part.zScale = base.scaleZ();
+            }
+        }
+    }
+
+    private static BasePose basePose(ModelPart part) {
+        synchronized (BASE_POSES) {
+            return BASE_POSES.computeIfAbsent(part, p -> new BasePose(
+                    p.originX, p.originY, p.originZ, p.xScale, p.yScale, p.zScale));
+        }
+    }
 
     public static synchronized void reload() {
         ASSETS.clear();
@@ -91,17 +119,17 @@ public final class EmoteAssetManager {
             ModelPart part = playerParts.get(normalizeBone(target));
             if (part == null) continue;
             AnimClip.Sample sample = entry.getValue();
-            part.originX += sample.position[0] / 16.0f;
-            part.originY += sample.position[1] / 16.0f;
-            part.originZ += sample.position[2] / 16.0f;
+            BasePose base = basePose(part);
+            // Position channels are absolute offsets from the vanilla pivot, not per-frame deltas.
+            part.originX = base.x() + sample.position[0] / 16.0f;
+            part.originY = base.y() + sample.position[1] / 16.0f;
+            part.originZ = base.z() + sample.position[2] / 16.0f;
             part.pitch += (float) Math.toRadians(sample.rotation[0]);
             part.yaw += (float) Math.toRadians(sample.rotation[1]);
             part.roll += (float) Math.toRadians(sample.rotation[2]);
-            // ModelPart scale is not reset by vanilla setAngles on every model path.
-            // Assign the sampled scale instead of multiplying the previous frame.
-            part.xScale = sample.scale[0];
-            part.yScale = sample.scale[1];
-            part.zScale = sample.scale[2];
+            part.xScale = base.scaleX() * sample.scale[0];
+            part.yScale = base.scaleY() * sample.scale[1];
+            part.zScale = base.scaleZ() * sample.scale[2];
         }
         return samples.keySet().stream().anyMatch(key -> {
             String target = boneNames.getOrDefault(key, key);
