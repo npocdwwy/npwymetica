@@ -203,6 +203,9 @@ public final class CosmeticSyncManager {
             queuedTotal = 0;
             queuedSent = 0;
             queuedBytes = 0;
+            // The transfer has left the local queue. Permit a timed retry if
+            // the receiver never completes it; SENT_AT prevents immediate resend.
+            QUEUED_OR_SENT.clear();
         } else {
             transferStatus = "Sending models " + queuedSent + "/" + queuedTotal;
         }
