@@ -55,7 +55,8 @@ public final class EmoteScreen extends Screen {
                             if (ClientPlayNetworking.canSend(EmotePayload.ID)) {
                                 ClientPlayNetworking.send(new EmotePayload(entityId, payloadId));
                             }
-                            client.setScreen(parent);
+                            // Keep the menu open so the same button can toggle the emote off.
+                            clearAndInit();
                         }
                     }).dimensions(x, y, buttonWidth, 20).build());
         }
