@@ -42,6 +42,8 @@ public final class CosmeticSyncManager {
     private static final java.util.Map<String, Integer> SEND_ATTEMPTS = new java.util.HashMap<>();
     private static final long RETRY_AFTER_MS = 15_000L;
     private static final int MAX_SEND_ATTEMPTS = 3;
+    private record BundleCache(String stamp, byte[] bytes) {}
+    private static final java.util.Map<Path, BundleCache> BUNDLE_CACHE = new java.util.LinkedHashMap<>();
     private static String lastState;
     private static long lastCheck;
     private static Boolean sharingEnabled;
@@ -114,7 +116,7 @@ public final class CosmeticSyncManager {
             Path source = manager.getSourceFile(cosmetic.id);
             if (source == null || !Files.isRegularFile(source)) continue;
             try {
-                byte[] bundle = createBundle(source);
+                byte[] bundle = getCachedBundle(source);
                 String fingerprint = cosmetic.id + ":" + sha256(bundle);
                 long now = System.currentTimeMillis();
                 boolean retryDue = now - SENT_AT.getOrDefault(fingerprint, 0L) >= RETRY_AFTER_MS;
@@ -240,6 +242,33 @@ public final class CosmeticSyncManager {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 is unavailable", e);
         }
+    }
+
+    private static byte[] getCachedBundle(Path model) throws IOException {
+        Path normalized = model.toAbsolutePath().normalize();
+        Path parent = normalized.getParent();
+        StringBuilder stamp = new StringBuilder();
+        stamp.append(Files.size(normalized)).append(':')
+                .append(Files.getLastModifiedTime(normalized).toMillis()).append(';');
+        try (var files = Files.list(parent)) {
+            for (Path file : files.filter(Files::isRegularFile)
+                    .filter(p -> p.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".png"))
+                    .sorted().toList()) {
+                stamp.append(file.getFileName()).append(':')
+                        .append(Files.size(file)).append(':')
+                        .append(Files.getLastModifiedTime(file).toMillis()).append(';');
+            }
+        }
+        String signature = stamp.toString();
+        BundleCache cached = BUNDLE_CACHE.get(normalized);
+        if (cached != null && cached.stamp().equals(signature)) return cached.bytes();
+        byte[] bytes = createBundle(normalized);
+        BUNDLE_CACHE.put(normalized, new BundleCache(signature, bytes));
+        while (BUNDLE_CACHE.size() > 64) {
+            Path first = BUNDLE_CACHE.keySet().iterator().next();
+            BUNDLE_CACHE.remove(first);
+        }
+        return bytes;
     }
 
     private static byte[] createBundle(Path model) throws IOException {
