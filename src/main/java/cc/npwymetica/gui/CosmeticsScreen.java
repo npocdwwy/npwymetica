@@ -49,7 +49,7 @@ public class CosmeticsScreen extends Screen {
         // Compact layouts reserve a narrow right-hand preview rail.
         showPreview = true;
         compactLayout = this.width < 620;
-        rowHeight = compactLayout ? 48 : 28;
+        rowHeight = compactLayout ? 52 : 52;
         listWidth = Math.max(120, this.width - (compactLayout ? 132 : 180));
 
         searchBox = new TextFieldWidget(this.textRenderer, 20, 34,
@@ -142,7 +142,7 @@ public class CosmeticsScreen extends Screen {
 
     private void addWideRow(String id, String label, boolean equipped, int y) {
         this.addDrawableChild(ButtonWidget.builder(Text.literal(label), btn -> toggleEquip(id))
-                .dimensions(listX, y, 150, 20).build());
+                .dimensions(listX + 44, y + 14, 105, 20).build());
 
         if (equipped) {
             this.addDrawableChild(ButtonWidget.builder(Text.literal("Pos"), btn -> openTransform(id))
@@ -180,7 +180,7 @@ public class CosmeticsScreen extends Screen {
 
     private void addCompactRow(String id, String label, boolean equipped, int y) {
         this.addDrawableChild(ButtonWidget.builder(Text.literal(label), btn -> toggleEquip(id))
-                .dimensions(listX, y, listWidth, 20).build());
+                .dimensions(listX + 44, y + 14, Math.max(60, listWidth - 44), 20).build());
 
         String[] actions = equipped
                 ? new String[]{"Pos", "Anim", "Copy", "Paste", "View"}
@@ -276,7 +276,26 @@ public class CosmeticsScreen extends Screen {
                     this.width / 2, this.height - 42, 0x88FFAA);
         }
 
+        drawModelThumbnails(context, mouseX, mouseY, delta);
         if (showPreview) renderPreview(context, mouseX, mouseY, delta);
+    }
+
+    private void drawModelThumbnails(DrawContext context, int mouseX, int mouseY, float delta) {
+        List<Cosmetic> list = filtered();
+        try {
+            for (int i = 0; i < list.size(); i++) {
+                int y = contentTop + i * rowHeight - scrollOffset;
+                if (y + rowHeight < contentTop || y > this.height - 48) continue;
+                Cosmetic cosmetic = list.get(i);
+                int x = listX;
+                context.fill(x, y + 2, x + 40, y + rowHeight - 2, 0xAA171B25);
+                manager.setPreviewCosmetic(cosmetic.id);
+                PlayerPreview.draw(context, x + 1, y + 2, x + 39, y + rowHeight - 2,
+                        22, mouseX, mouseY, delta);
+            }
+        } finally {
+            manager.setPreviewCosmetic(null);
+        }
     }
 
     private void renderPreview(DrawContext context, int mouseX, int mouseY, float delta) {
@@ -294,9 +313,14 @@ public class CosmeticsScreen extends Screen {
         context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("Player"),
                 panelX + panelW / 2, panelY + 4, 0xFFFFFF);
 
-        PlayerPreview.draw(context, panelX + 4, panelY + 18, panelX + panelW - 4,
-                panelY + panelH - 6, compactLayout ? 40 : 55,
-                (float) mouseX, (float) mouseY, delta);
+        manager.setPreviewCosmetic(previewId);
+        try {
+            PlayerPreview.draw(context, panelX + 4, panelY + 18, panelX + panelW - 4,
+                    panelY + panelH - 6, compactLayout ? 40 : 55,
+                    (float) mouseX, (float) mouseY, delta);
+        } finally {
+            manager.setPreviewCosmetic(null);
+        }
 
         if (previewId != null) {
             Cosmetic cos = manager.getCosmetic(previewId);
