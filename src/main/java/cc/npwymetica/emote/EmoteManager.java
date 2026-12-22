@@ -9,7 +9,7 @@ public final class EmoteManager {
     private EmoteManager() {}
 
     public static void play(int entityId, String emoteId) {
-        if (!EmoteLibrary.isValid(emoteId)) return;
+        if ("stop".equals(emoteId) || !EmoteLibrary.isValid(emoteId)) return;
         ACTIVE.put(entityId, new ActiveEmote(emoteId, System.currentTimeMillis()));
     }
 
