@@ -27,10 +27,11 @@ public final class BackgroundScreen extends Screen {
     protected void init() {
         int leftX = 18;
         int top = 78;
-        int usableWidth = Math.max(220, width - leftX - 30);
-        int leftWidth = Math.max(110, Math.min(width / 3 - 24, (usableWidth - 12) / 2));
+        int usableWidth = Math.max(160, width - leftX - 18);
+        int leftWidth = Math.max(80, Math.min(220, (usableWidth - 12) / 2));
+        leftWidth = Math.min(leftWidth, usableWidth - 92);
         int rightX = leftX + leftWidth + 12;
-        int rightWidth = Math.max(80, width - rightX - 18);
+        int rightWidth = Math.max(80, usableWidth - leftWidth - 12);
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Source: " + backgrounds.getMode()), b -> {
             String[] modes = {"AUTO", "IMAGES", "VIDEOS"};
@@ -45,19 +46,19 @@ public final class BackgroundScreen extends Screen {
                 net.minecraft.util.Util.getOperatingSystem().open(backgrounds.getMediaDirectory(showingVideos).toFile());
             } catch (Exception ignored) {
             }
-        }).dimensions(Math.max(132, width - 190), 8, 92, 20).build());
+        }).dimensions(136, 8, 72, 20).build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Done"), b -> {
             if (client != null) client.setScreen(parent);
-        }).dimensions(width - 88, 8, 70, 20).build());
+        }).dimensions(width - 82, 8, 64, 20).build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Images: " + backgrounds.getImagePlayback()), b -> {
             backgrounds.setPlayback(false, nextPlayback(backgrounds.getImagePlayback()));
             clearAndInit();
         }).dimensions(18, 38, Math.min(150, leftWidth), 20).build());
 
-        int videoControlWidth = Math.min(110, Math.max(80, rightWidth - 64));
-        int libraryToggleWidth = Math.min(100, Math.max(56, rightWidth - videoControlWidth - 6));
+        int videoControlWidth = Math.min(110, Math.max(56, (rightWidth - 6) / 2));
+        int libraryToggleWidth = Math.max(50, rightWidth - videoControlWidth - 6);
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Videos: " + backgrounds.getVideoPlayback()), b -> {
             backgrounds.setPlayback(true, nextPlayback(backgrounds.getVideoPlayback()));
             clearAndInit();
@@ -96,12 +97,12 @@ public final class BackgroundScreen extends Screen {
             String name = files.get(fileScroll + i);
             int y = top + i * rowHeight;
             boolean video = showingVideos;
-            int selectWidth = Math.max(58, rightWidth / 3);
+            int selectWidth = Math.min(72, Math.max(48, (rightWidth - 5) / 2));
             this.addDrawableChild(ButtonWidget.builder(Text.literal("Select"), b -> {
                 backgrounds.selectFile(video, name);
                 clearAndInit();
             }).dimensions(rightX, y, selectWidth, 21).build());
-            int playlistButtonWidth = Math.min(86, Math.max(68, rightWidth / 3));
+            int playlistButtonWidth = Math.max(42, rightWidth - selectWidth - 5);
             this.addDrawableChild(ButtonWidget.builder(Text.literal(
                     backgrounds.isInPlaylist(video, name) ? "In list" : "+ List"), b -> {
                 backgrounds.togglePlaylist(video, name);
@@ -130,8 +131,9 @@ public final class BackgroundScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        int usableWidth = Math.max(220, width - 48);
-        int leftWidth = Math.max(110, Math.min(width / 3 - 24, (usableWidth - 12) / 2));
+        int usableWidth = Math.max(160, width - 36);
+        int leftWidth = Math.max(80, Math.min(220, (usableWidth - 12) / 2));
+        leftWidth = Math.min(leftWidth, usableWidth - 92);
         int rightX = 18 + leftWidth + 12;
         context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 14, 0xFFFFFF);
         context.drawTextWithShadow(textRenderer, Text.literal("PLAYLIST"), 18, 64, 0xFFB5EEFF);
@@ -149,13 +151,15 @@ public final class BackgroundScreen extends Screen {
         } else {
             int rowHeight = 25;
             int rightWidth = Math.max(80, width - rightX - 18);
-            int selectWidth = Math.max(58, rightWidth / 3);
-            int playlistButtonWidth = Math.min(86, Math.max(68, rightWidth / 3));
+            int selectWidth = Math.min(72, Math.max(48, (rightWidth - 5) / 2));
+            int playlistButtonWidth = Math.max(42, rightWidth - selectWidth - 5);
             int nameX = rightX + selectWidth + 5 + playlistButtonWidth + 8;
-            int maxChars = Math.max(8, (width - nameX - 20) / 6);
-            for (int i = 0; i < Math.min(Math.max(1, (height - 120) / rowHeight), files.size() - fileScroll); i++) {
-                context.drawTextWithShadow(textRenderer, Text.literal(trim(files.get(fileScroll + i), maxChars)),
-                        nameX, 85 + i * rowHeight, 0xFFFFFFFF);
+            int maxChars = Math.max(1, (width - nameX - 20) / 6);
+            if (maxChars >= 4) {
+                for (int i = 0; i < Math.min(Math.max(1, (height - 120) / rowHeight), files.size() - fileScroll); i++) {
+                    context.drawTextWithShadow(textRenderer, Text.literal(trim(files.get(fileScroll + i), maxChars)),
+                            nameX, 85 + i * rowHeight, 0xFFFFFFFF);
+                }
             }
         }
         context.drawTextWithShadow(textRenderer, Text.literal("Scroll to browse. Select plays one file; + List adds it to rotation."),
