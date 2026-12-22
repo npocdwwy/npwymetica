@@ -20,6 +20,15 @@ public abstract class PlayerEntityModelMixin {
         CosmeticManager cosmeticManager = CosmeticManager.getInstance();
         boolean guiPreview = cosmeticManager.isGuiPreviewRendering();
         BipedEntityModel<?> previewModel = (BipedEntityModel<?>)(Object)this;
+        // Cosmetic-only thumbnails hide the vanilla body for one render. Always
+        // restore visibility on the next model update, including after leaving
+        // the cosmetics screen, otherwise head/body/legs can stay invisible.
+        previewModel.head.visible = true;
+        previewModel.body.visible = true;
+        previewModel.leftArm.visible = true;
+        previewModel.rightArm.visible = true;
+        previewModel.leftLeg.visible = true;
+        previewModel.rightLeg.visible = true;
         if (guiPreview && cosmeticManager.isCosmeticOnlyPreview()) {
             previewModel.head.visible = false;
             previewModel.body.visible = false;
@@ -28,14 +37,6 @@ public abstract class PlayerEntityModelMixin {
             previewModel.leftLeg.visible = false;
             previewModel.rightLeg.visible = false;
             return;
-        }
-        if (guiPreview) {
-            previewModel.head.visible = true;
-            previewModel.body.visible = true;
-            previewModel.leftArm.visible = true;
-            previewModel.rightArm.visible = true;
-            previewModel.leftLeg.visible = true;
-            previewModel.rightLeg.visible = true;
         }
         EmoteManager.ActiveEmote active = guiPreview
                 ? EmoteManager.getPreview()
