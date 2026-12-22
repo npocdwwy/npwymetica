@@ -58,7 +58,7 @@ public final class BackgroundScreen extends Screen {
         }).dimensions(folderX, 8, folderButtonWidth, 20).build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Reload"), b -> {
-            backgrounds.reloadVideoFiles();
+            backgrounds.reloadMediaFiles();
             clearAndInit();
         }).dimensions(reloadX, 8, Math.max(40, Math.min(reloadButtonWidth, doneX - reloadX - 4)), 20).build());
 
@@ -149,7 +149,7 @@ public final class BackgroundScreen extends Screen {
         int leftWidth = Math.max(80, Math.min(220, (usableWidth - 12) / 2));
         leftWidth = Math.min(leftWidth, usableWidth - 92);
         int rightX = 18 + leftWidth + 12;
-        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 14, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.literal("BACKGROUND SETTINGS"), 18, 24, 0xFFFFFFFF);
         context.drawTextWithShadow(textRenderer, Text.literal("PLAYLIST"), 18, 64, 0xFFB5EEFF);
         context.drawTextWithShadow(textRenderer, Text.literal(showingVideos ? "VIDEO LIBRARY" : "IMAGE LIBRARY"),
                 rightX, 64, 0xFFB5EEFF);
