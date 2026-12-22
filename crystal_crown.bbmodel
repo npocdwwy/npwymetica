@@ -1,0 +1,404 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "free",
+    "box_uv": true
+  },
+  "name": "Prismatic Crystal Crown",
+  "resolution": {
+    "width": 64,
+    "height": 64
+  },
+  "elements": [
+    {
+      "name": "crown_band_front",
+      "type": "cube",
+      "uuid": "cube-0000-4000-8000-000000000034",
+      "from": [
+        -5,
+        7,
+        -5
+      ],
+      "to": [
+        5,
+        9,
+        -3
+      ],
+      "origin": [
+        0,
+        8,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "visibility": true
+    },
+    {
+      "name": "crown_band_back",
+      "type": "cube",
+      "uuid": "cube-0000-4000-8000-000000000035",
+      "from": [
+        -5,
+        7,
+        3
+      ],
+      "to": [
+        5,
+        9,
+        5
+      ],
+      "origin": [
+        0,
+        8,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "visibility": true
+    },
+    {
+      "name": "crown_band_left",
+      "type": "cube",
+      "uuid": "cube-0000-4000-8000-000000000036",
+      "from": [
+        -5,
+        7,
+        -3
+      ],
+      "to": [
+        -3,
+        9,
+        3
+      ],
+      "origin": [
+        0,
+        8,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "visibility": true
+    },
+    {
+      "name": "crown_band_right",
+      "type": "cube",
+      "uuid": "cube-0000-4000-8000-000000000037",
+      "from": [
+        3,
+        7,
+        -3
+      ],
+      "to": [
+        5,
+        9,
+        3
+      ],
+      "origin": [
+        0,
+        8,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "visibility": true
+    },
+    {
+      "name": "center_spike",
+      "type": "cube",
+      "uuid": "cube-0000-4000-8000-000000000038",
+      "from": [
+        -1,
+        9,
+        -1
+      ],
+      "to": [
+        1,
+        15,
+        1
+      ],
+      "origin": [
+        0,
+        8,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "visibility": true
+    },
+    {
+      "name": "left_spike",
+      "type": "cube",
+      "uuid": "cube-0000-4000-8000-000000000039",
+      "from": [
+        -4,
+        9,
+        -1
+      ],
+      "to": [
+        -2,
+        13,
+        1
+      ],
+      "origin": [
+        -3,
+        8,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        -12
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "visibility": true
+    },
+    {
+      "name": "right_spike",
+      "type": "cube",
+      "uuid": "cube-0000-4000-8000-000000000040",
+      "from": [
+        2,
+        9,
+        -1
+      ],
+      "to": [
+        4,
+        13,
+        1
+      ],
+      "origin": [
+        3,
+        8,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        12
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "visibility": true
+    },
+    {
+      "name": "front_gem",
+      "type": "cube",
+      "uuid": "cube-0000-4000-8000-000000000041",
+      "from": [
+        -1,
+        9,
+        -5.5
+      ],
+      "to": [
+        1,
+        12,
+        -3.5
+      ],
+      "origin": [
+        0,
+        8,
+        0
+      ],
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "visibility": true
+    }
+  ],
+  "outliner": [
+    {
+      "name": "crystal_crown",
+      "uuid": "b0ne-0000-4000-8000-000000000019",
+      "origin": [
+        0,
+        8,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "children": [
+        {
+          "name": "gem_center",
+          "uuid": "b0ne-0000-4000-8000-000000000020",
+          "origin": [
+            0,
+            8,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "children": [
+            "cube-0000-4000-8000-000000000038"
+          ]
+        },
+        {
+          "name": "gem_left",
+          "uuid": "b0ne-0000-4000-8000-000000000021",
+          "origin": [
+            -3,
+            8,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "children": [
+            "cube-0000-4000-8000-000000000039"
+          ]
+        },
+        {
+          "name": "gem_right",
+          "uuid": "b0ne-0000-4000-8000-000000000022",
+          "origin": [
+            3,
+            8,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "children": [
+            "cube-0000-4000-8000-000000000040"
+          ]
+        },
+        "cube-0000-4000-8000-000000000034",
+        "cube-0000-4000-8000-000000000035",
+        "cube-0000-4000-8000-000000000036",
+        "cube-0000-4000-8000-000000000037",
+        "cube-0000-4000-8000-000000000041"
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "crystal_crown",
+      "id": "0",
+      "path": "",
+      "width": 64,
+      "height": 64,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABKklEQVR42u2bsQ2CUBCGD+MIbEDjEK+ikMKKhiFsncPWIWisaagYQzZwB6yMkSBgzBPu3XcdkAfhg/vv7g9Eu1vdyUjcj+exwxJfTqJ5/UaMh3kA26GdZeJeG5WTNMt5AwAAAEMaULTN7DKiPaJ4f+hCrvN1df34cEkBAABgWARDin7Oqwbw1qHOuDlSAAAz+gBNfkC/pqdZ/vP1VWmAj6kUDQAAAAAAANN9QOh+wNR6pkFfJ55yYtAAAAAgbA14Di5TKqwCgA8nRpUfMDSHh9InIIKI4BeCRhUIIPp6hgYAAD8AP4AUAAAAAAAAAFjtA6z/L7DqYahMnEjlvE6laAAAjMeqNaBoG+9fq/8NwJizTAosmQJL1ennfvwAKyLI9wH0AQAAAABWGA/AhJTIFw86FAAAAABJRU5ErkJggg=="
+    }
+  ],
+  "animations": [
+    {
+      "name": "Prismatic",
+      "uuid": "anim-0000-4000-8000-000000000018",
+      "loop": "loop",
+      "length": 3,
+      "animators": {
+        "undefined": {
+          "name": "gem_center",
+          "type": "bone",
+          "keyframes": [
+            {
+              "channel": "scale",
+              "time": 0,
+              "interpolation": "linear",
+              "data_points": [
+                {
+                  "x": 0.9,
+                  "y": 0.9,
+                  "z": 0.9
+                }
+              ]
+            },
+            {
+              "channel": "scale",
+              "time": 1.5,
+              "interpolation": "linear",
+              "data_points": [
+                {
+                  "x": 1.2,
+                  "y": 1.2,
+                  "z": 1.2
+                }
+              ]
+            },
+            {
+              "channel": "scale",
+              "time": 3,
+              "interpolation": "linear",
+              "data_points": [
+                {
+                  "x": 0.9,
+                  "y": 0.9,
+                  "z": 0.9
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "npwymetica": {
+    "id": "crystal_crown",
+    "name": "Prismatic Crystal Crown",
+    "type": "HELMET",
+    "attachPoint": "HEAD",
+    "defaultAnimation": "Prismatic",
+    "defaultTransform": {
+      "offsetY": 8
+    },
+    "glow": true,
+    "cull": false,
+    "lodDistance": 40,
+    "lodSimplify": true
+  }
+}
