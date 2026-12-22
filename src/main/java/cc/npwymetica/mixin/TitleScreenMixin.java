@@ -78,6 +78,24 @@ public abstract class TitleScreenMixin {
         }
     }
 
+    @Inject(method = "render", at = @At("HEAD"))
+    private void npwymetica$renderCharacterCardBackground(DrawContext context, int mouseX, int mouseY,
+                                                           float delta, CallbackInfo ci) {
+        if (width < 700 || height < 360) return;
+        int panelWidth = Math.min(190, Math.max(166, width / 5));
+        int panelHeight = Math.min(276, height - 72);
+        int panelX = 12;
+        int panelY = Math.max(36, (height - panelHeight) / 2);
+        int panelBottom = panelY + panelHeight;
+
+        // Draw the card before vanilla widgets so it cannot cover the quick-access buttons.
+        context.fill(panelX, panelY, panelX + panelWidth, panelBottom, 0xD910121A);
+        context.fill(panelX, panelY, panelX + panelWidth, panelY + 1, 0xFF83DDF2);
+        context.fill(panelX, panelY, panelX + 1, panelBottom, 0xAA83DDF2);
+        context.fill(panelX + panelWidth - 1, panelY, panelX + panelWidth, panelBottom, 0xAA83DDF2);
+        context.fill(panelX, panelBottom - 1, panelX + panelWidth, panelBottom, 0xAA83DDF2);
+    }
+
     @Inject(method = "render", at = @At("TAIL"))
     private void npwymetica$renderCharacterPreview(DrawContext context, int mouseX, int mouseY,
                                                     float delta, CallbackInfo ci) {
@@ -91,13 +109,7 @@ public abstract class TitleScreenMixin {
         int panelY = Math.max(36, (height - panelHeight) / 2);
         int panelBottom = panelY + panelHeight;
 
-        // Essential-inspired character card: avatar first, quick actions below.
-        context.fill(panelX, panelY, panelX + panelWidth, panelBottom, 0xD910121A);
-        context.fill(panelX, panelY, panelX + panelWidth, panelY + 1, 0xFF83DDF2);
-        context.fill(panelX, panelY, panelX + 1, panelBottom, 0xAA83DDF2);
-        context.fill(panelX + panelWidth - 1, panelY, panelX + panelWidth, panelBottom, 0xAA83DDF2);
-        context.fill(panelX, panelBottom - 1, panelX + panelWidth, panelBottom, 0xAA83DDF2);
-
+        // Character details are drawn after vanilla widgets; the card background is drawn at render HEAD.
         MinecraftClient client = MinecraftClient.getInstance();
         context.drawCenteredTextWithShadow(client.textRenderer,
                 Text.literal("NPW YMETICA"), panelX + panelWidth / 2, panelY + 8, 0xFFB5EEFF);
