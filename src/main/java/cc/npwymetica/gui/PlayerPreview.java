@@ -68,6 +68,16 @@ public final class PlayerPreview {
         state.width = 0.6f;
         state.standingEyeHeight = 1.62f;
         state.shadowRadius = 0.5f;
+        // A manually-created render state does not pass through the vanilla
+        // entity-state extractor. Set scale and pose explicitly; their Java
+        // defaults are zero/null and can make the preview invisible or invalid.
+        state.baseScale = 1.0f;
+        state.ageScale = 1.0f;
+        state.baby = false;
+        state.pose = net.minecraft.entity.EntityPose.STANDING;
+        state.flipUpsideDown = false;
+        state.invisible = false;
+        state.invisibleToPlayer = false;
         state.bodyYaw = 180.0f;
         state.relativeHeadYaw = -12.0f;
         state.pitch = 0.0f;
