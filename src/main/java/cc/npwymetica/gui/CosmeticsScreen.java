@@ -142,11 +142,11 @@ public class CosmeticsScreen extends Screen {
 
     private void addWideRow(String id, String label, boolean equipped, int y) {
         this.addDrawableChild(ButtonWidget.builder(Text.literal(label), btn -> toggleEquip(id))
-                .dimensions(listX + 44, y + 14, 105, 20).build());
+                .dimensions(listX + 44, y + 3, 105, 20).build());
 
         if (equipped) {
             this.addDrawableChild(ButtonWidget.builder(Text.literal("Pos"), btn -> openTransform(id))
-                    .dimensions(175, y, 36, 20).build());
+                    .dimensions(175, y + 28, 36, 20).build());
 
             EquippedCosmetic eq = manager.getEquipped(id);
             String animLabel = eq != null ? eq.getAnimationLabel() : "-";
@@ -154,14 +154,14 @@ public class CosmeticsScreen extends Screen {
             this.addDrawableChild(ButtonWidget.builder(Text.literal(animLabel), btn -> {
                 manager.cycleAnimation(id);
                 this.clearAndInit();
-            }).dimensions(215, y, 72, 20).build());
+            }).dimensions(215, y + 28, 72, 20).build());
 
             this.addDrawableChild(ButtonWidget.builder(Text.literal("Copy"), btn -> {
                 if (eq != null) {
                     clipboardTransform = eq.transform.copy();
                     status("Copied transform");
                 }
-            }).dimensions(291, y, 40, 20).build());
+            }).dimensions(291, y + 28, 40, 20).build());
 
             this.addDrawableChild(ButtonWidget.builder(Text.literal("Paste"), btn -> {
                 if (clipboardTransform != null) {
@@ -171,16 +171,16 @@ public class CosmeticsScreen extends Screen {
                 } else {
                     status("Clipboard empty");
                 }
-            }).dimensions(335, y, 44, 20).build());
+            }).dimensions(335, y + 28, 44, 20).build());
         }
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("View"), btn -> previewId = id)
-                .dimensions(equipped ? 383 : 175, y, 40, 20).build());
+                .dimensions(equipped ? 383 : 175, y + 28, 40, 20).build());
     }
 
     private void addCompactRow(String id, String label, boolean equipped, int y) {
         this.addDrawableChild(ButtonWidget.builder(Text.literal(label), btn -> toggleEquip(id))
-                .dimensions(listX + 44, y + 14, Math.max(60, listWidth - 44), 20).build());
+                .dimensions(listX + 44, y + 3, Math.max(60, listWidth - 44), 20).build());
 
         String[] actions = equipped
                 ? new String[]{"Pos", "Anim", "Copy", "Paste", "View"}
@@ -216,7 +216,7 @@ public class CosmeticsScreen extends Screen {
                     }
                     case "View" -> previewId = id;
                 }
-            }).dimensions(x, y + 23, buttonWidth, 18).build());
+            }).dimensions(x, y + 28, buttonWidth, 18).build());
             x += buttonWidth + gap;
         }
     }
