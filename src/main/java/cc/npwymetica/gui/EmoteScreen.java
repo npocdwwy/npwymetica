@@ -35,7 +35,7 @@ public final class EmoteScreen extends Screen {
         for (int i = 0; i < emotes.size(); i++) {
             EmoteLibrary.Emote emote = emotes.get(i);
             int y = listTop + i * rowHeight - scrollOffset;
-            if (y + 20 < listTop || y > listBottom) continue;
+            if (y < listTop || y + 20 > listBottom) continue;
             this.addDrawableChild(ButtonWidget.builder(
                     Text.literal(emote.name() + "  ·  " + emote.description()), button -> {
                         if (client != null && client.player != null) {
@@ -71,8 +71,6 @@ public final class EmoteScreen extends Screen {
     @Override
     public void render(net.minecraft.client.gui.DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        context.enableScissor(0, listTop, width, listBottom);
-        context.disableScissor();
         context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 16, 0xFFFFFF);
         if (maxScroll > 0) {
             int trackTop = listTop, trackBottom = listBottom;
