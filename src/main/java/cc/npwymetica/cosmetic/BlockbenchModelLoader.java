@@ -325,6 +325,7 @@ public final class BlockbenchModelLoader {
             JsonObject group = entry.getAsJsonObject();
             if (!group.has("children") || !group.get("children").isJsonArray()) continue;
             ModelBone bone = new ModelBone();
+            if (bones.size() >= MAX_CUBES) return;
             bone.uuid = group.has("uuid") ? group.get("uuid").getAsString() : null;
             bone.name = group.has("name") ? group.get("name").getAsString() : bone.uuid;
             bone.parentUuid = parentUuid;
@@ -363,13 +364,18 @@ public final class BlockbenchModelLoader {
         }
 
         JsonObject animators = anim.getAsJsonObject("animators");
+        int totalKeyframes = 0;
         for (var entry : animators.entrySet()) {
             String boneId = entry.getKey();
             JsonObject boneAnim = entry.getValue().getAsJsonObject();
             if (!boneAnim.has("keyframes")) continue;
 
             Map<AnimChannel.Type, AnimChannel> channels = new HashMap<>();
-            for (JsonElement kfEl : boneAnim.getAsJsonArray("keyframes")) {
+            if (!boneAnim.has("keyframes") || !boneAnim.get("keyframes").isJsonArray()) continue;
+            JsonArray frames = boneAnim.getAsJsonArray("keyframes");
+            totalKeyframes += frames.size();
+            if (totalKeyframes > 4096) return null;
+            for (JsonElement kfEl : frames) {
                 JsonObject kf = kfEl.getAsJsonObject();
                 String channelName = kf.has("channel") ? kf.get("channel").getAsString() : "rotation";
                 AnimChannel.Type type = switch (channelName.toLowerCase()) {
@@ -450,14 +456,22 @@ public final class BlockbenchModelLoader {
 
         JsonArray from = elem.getAsJsonArray("from");
         JsonArray to = elem.getAsJsonArray("to");
+        if (from.size() < 3 || to.size() < 3) return null;
+        float[] coordinates = {
+                from.get(0).getAsFloat(), from.get(1).getAsFloat(), from.get(2).getAsFloat(),
+                to.get(0).getAsFloat(), to.get(1).getAsFloat(), to.get(2).getAsFloat()
+        };
+        for (float coordinate : coordinates) {
+            if (!Float.isFinite(coordinate) || Math.abs(coordinate) > 1024.0f) return null;
+        }
 
         ModelCube cube = new ModelCube();
-        cube.fromX = from.get(0).getAsFloat();
-        cube.fromY = from.get(1).getAsFloat();
-        cube.fromZ = from.get(2).getAsFloat();
-        cube.toX = to.get(0).getAsFloat();
-        cube.toY = to.get(1).getAsFloat();
-        cube.toZ = to.get(2).getAsFloat();
+        cube.fromX = coordinates[0];
+        cube.fromY = coordinates[1];
+        cube.fromZ = coordinates[2];
+        cube.toX = coordinates[3];
+        cube.toY = coordinates[4];
+        cube.toZ = coordinates[5];
         cube.textureWidth = texW;
         cube.textureHeight = texH;
 
