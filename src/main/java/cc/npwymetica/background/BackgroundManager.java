@@ -390,7 +390,9 @@ public final class BackgroundManager {
                 decodedFrame.set(frame);
                 frameVersion++;
                 long elapsed = (System.nanoTime() - started) / 1_000_000L;
-                Thread.sleep(Math.max(1, 42 - elapsed));
+                // Backgrounds do not need 24+ FPS. A 20 FPS ceiling reduces
+                // decode and texture-upload pressure while remaining visually smooth.
+                Thread.sleep(Math.max(1, 50 - elapsed));
             }
             if (videoRunning.get() && generation == videoGeneration) videoEnded.set(true);
         } catch (InterruptedException e) {
