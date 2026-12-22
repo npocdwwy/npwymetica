@@ -53,12 +53,14 @@ public final class EmoteAssetManager {
         for (AnimClip clip : model.animations) {
             if (clip == null || clip.name == null || clip.name.isBlank()) continue;
             String safeClip = clip.name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "_");
-            String stableSuffix = Integer.toHexString((base + "|" + clip.name).hashCode());
+            String stableSuffix = String.format(Locale.ROOT, "%08x",
+                    (base + "|" + clip.name).hashCode());
             // EmoteLibrary accepts at most 57 characters after "custom_".
-            // Reserve 9 characters for "_" + the 8-character hash suffix.
-            String id = "custom_" + safeBase + "_" + safeClip;
-            if (id.length() > 55) id = id.substring(0, 55);
-            id = id + "_" + stableSuffix;
+            // Keep the complete suffix (stem + "_" + 8 hex digits) within that limit.
+            String stem = safeBase + "_" + safeClip;
+            int maxStemLength = 57 - stableSuffix.length() - 1;
+            if (stem.length() > maxStemLength) stem = stem.substring(0, maxStemLength);
+            String id = "custom_" + stem + "_" + stableSuffix;
             ASSETS.putIfAbsent(id, new Asset(model.getDisplayName() + " / " + clip.name, model, clip));
         }
     }
