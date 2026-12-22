@@ -51,8 +51,10 @@ public class CosmeticsScreen extends Screen {
         // Compact layouts reserve a narrow right-hand preview rail.
         showPreview = true;
         compactLayout = this.width < 800;
-        listWidth = Math.max(120, this.width - (compactLayout ? 152 : 310));
-        rowHeight = compactLayout ? (listWidth < 260 ? 82 : 60) : 66;
+        int previewRailWidth = compactLayout ? (this.width < 420 ? 88 : 112) : 260;
+        int previewGap = compactLayout ? 24 : 50;
+        listWidth = Math.max(100, this.width - previewRailWidth - previewGap);
+        rowHeight = compactLayout ? (listWidth < 390 ? 82 : 60) : 66;
 
         searchBox = new TextFieldWidget(this.textRenderer, 20, 34,
                 compactLayout ? 140 : 160, 18, Text.literal("Search"));
@@ -211,7 +213,7 @@ public class CosmeticsScreen extends Screen {
                 ? new String[]{"Pos", "Anim", "Copy", "Paste", "View"}
                 : new String[]{"View"};
         int gap = 4;
-        boolean splitActions = equipped && listWidth < 260;
+        boolean splitActions = equipped && listWidth < 390;
         int firstRowCount = splitActions ? 3 : actions.length;
         int firstRowWidth = splitActions
                 ? Math.max(1, (listWidth - gap * 2) / firstRowCount)
@@ -309,6 +311,10 @@ public class CosmeticsScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Draw thumbnails first. Drawing them after super.render() paints over
+        // clickable row buttons, making the menu look and behave as if controls
+        // are missing.
+        drawModelThumbnails(context, mouseX, mouseY, delta);
         super.render(context, mouseX, mouseY, delta);
         // The top-right navigation buttons occupy this row. Avoid drawing a
         // centered title over them on compact GUI scales.
@@ -337,16 +343,17 @@ public class CosmeticsScreen extends Screen {
                     barY + 4, 0xFF83DDF2);
         }
 
-        drawModelThumbnails(context, mouseX, mouseY, delta);
         if (showPreview) renderPreview(context, mouseX, mouseY, delta);
     }
 
     private void drawModelThumbnails(DrawContext context, int mouseX, int mouseY, float delta) {
         List<Cosmetic> list = filtered();
+        int listBottom = this.height - 48;
+        context.enableScissor(listX, contentTop, listX + listWidth, Math.max(contentTop, listBottom));
         try {
             for (int i = 0; i < list.size(); i++) {
                 int y = contentTop + i * rowHeight - scrollOffset;
-                if (y + rowHeight < contentTop || y > this.height - 48) continue;
+                if (y + rowHeight < contentTop || y > listBottom) continue;
                 Cosmetic cosmetic = list.get(i);
                 int x = listX;
                 context.fill(x, y + 2, x + 40, y + rowHeight - 2, 0xAA171B25);
@@ -354,12 +361,13 @@ public class CosmeticsScreen extends Screen {
                         38, mouseX, mouseY, delta, cosmetic.id);
             }
         } finally {
+            context.disableScissor();
             manager.setPreviewCosmetic(null);
         }
     }
 
     private void renderPreview(DrawContext context, int mouseX, int mouseY, float delta) {
-        int panelW = compactLayout ? 112 : 260;
+        int panelW = compactLayout ? (this.width < 420 ? 88 : 112) : 260;
         int panelX = this.width - panelW - (compactLayout ? 8 : 16);
         int panelY = contentTop;
         int panelH = Math.min(compactLayout ? 180 : 320,
