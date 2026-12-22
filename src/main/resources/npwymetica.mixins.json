@@ -4,7 +4,8 @@
   "package": "cc.npwymetica.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "PlayerRendererMixin"
+    "PlayerRendererMixin",
+    "PlayerEntityModelMixin"
   ],
   "injectors": {
     "defaultRequire": 1
