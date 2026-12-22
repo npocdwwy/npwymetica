@@ -127,7 +127,7 @@ public final class EmoteScreen extends Screen {
         int panelWidth = Math.min(300, Math.max(120, width / 3));
         int panelX = width - panelWidth - 18;
         int panelY = 48;
-        int panelHeight = height - 104;
+        int panelHeight = Math.max(96, height - 104);
         context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, 0xCC101018);
         context.fill(panelX, panelY, panelX + panelWidth, panelY + 1, 0xFF83DDF2);
         context.drawCenteredTextWithShadow(textRenderer, Text.literal("ANIMATION PREVIEW"),
@@ -139,9 +139,17 @@ public final class EmoteScreen extends Screen {
         var cosmetics = cc.npwymetica.cosmetic.CosmeticManager.getInstance();
         cosmetics.setGuiPreviewRendering(true);
         try {
-            PlayerPreview.draw(context, panelX + 8, panelY + 42,
-                    panelX + panelWidth - 8, panelY + panelHeight - 8,
-                    Math.min(105, panelHeight / 2), mouseX, mouseY, delta);
+            if (client != null && client.player == null) {
+                // The emote screen is also reachable from the title screen.
+                // There is no ClientPlayerEntity there, so render the account skin.
+                PlayerPreview.drawTitleScreen(context, panelX + 8, panelY + 42,
+                        panelX + panelWidth - 8, panelY + panelHeight - 8,
+                        Math.min(105, Math.max(32, panelHeight / 2)), delta);
+            } else {
+                PlayerPreview.draw(context, panelX + 8, panelY + 42,
+                        panelX + panelWidth - 8, panelY + panelHeight - 8,
+                        Math.min(105, Math.max(32, panelHeight / 2)), mouseX, mouseY, delta);
+            }
         } finally {
             cosmetics.setGuiPreviewRendering(false);
         }
