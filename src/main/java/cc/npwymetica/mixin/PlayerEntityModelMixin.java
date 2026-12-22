@@ -4,15 +4,20 @@ import cc.npwymetica.emote.EmoteManager;
 import cc.npwymetica.emote.EmoteAssetManager;
 import java.util.Map;
 import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
+import net.minecraft.client.render.entity.model.BipedEntityModel;
+import net.minecraft.client.render.entity.state.BipedEntityRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(PlayerEntityModel.class)
+/**
+ * BipedEntityModel owns the six shared player body-part fields.
+ * PlayerEntityModel inherits them, so shadowing them on PlayerEntityModel
+ * fails at runtime because Mixin only resolves shadows on the target class.
+ */
+@Mixin(BipedEntityModel.class)
 public abstract class PlayerEntityModelMixin {
     @Shadow public ModelPart head;
     @Shadow public ModelPart body;
@@ -22,7 +27,7 @@ public abstract class PlayerEntityModelMixin {
     @Shadow public ModelPart rightLeg;
 
     @Inject(method = "setAngles", at = @At("TAIL"))
-    private void npwymetica$applyEmote(PlayerEntityRenderState state, CallbackInfo ci) {
+    private void npwymetica$applyEmote(BipedEntityRenderState state, CallbackInfo ci) {
         EmoteManager.ActiveEmote active = EmoteManager.get(state.id);
         if (active == null) return;
         float t = active.elapsedSeconds();
