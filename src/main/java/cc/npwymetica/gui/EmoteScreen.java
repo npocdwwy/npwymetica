@@ -122,7 +122,7 @@ public final class EmoteScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 16, 0xFFFFFF);
+        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, width < 480 ? 2 : 16, 0xFFFFFF);
 
         int panelWidth = Math.min(300, Math.max(120, width / 3));
         int panelX = width - panelWidth - 18;
