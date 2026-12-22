@@ -4,7 +4,6 @@ import cc.npwymetica.Npwymetica;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
-import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -25,7 +24,7 @@ public class CosmeticManager {
     private final Map<String, Cosmetic> available = new LinkedHashMap<>();
     private final Map<String, EquippedCosmetic> equipped = new LinkedHashMap<>();
 
-    private final Path configDir;
+    private final Path dataDir;
     private final Path cosmeticsDir;
     private final Path dataFile;
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
@@ -37,9 +36,9 @@ public class CosmeticManager {
     private static final long SYNC_DEBOUNCE_MS = 400;
 
     private CosmeticManager() {
-        configDir = FabricLoader.getInstance().getConfigDir().resolve("npwymetica");
-        cosmeticsDir = configDir.resolve("cosmetics");
-        dataFile = configDir.resolve("equipped.json");
+        dataDir = ModDataPaths.getDataDir();
+        cosmeticsDir = dataDir.resolve("cosmetics");
+        dataFile = dataDir.resolve("equipped.json");
         try {
             Files.createDirectories(cosmeticsDir);
         } catch (IOException e) {
@@ -111,6 +110,8 @@ public class CosmeticManager {
     public void reloadFromDisk() {
         loadCosmetics();
     }
+
+    public Path getCosmeticsDir() { return cosmeticsDir; }
 
     public List<Cosmetic> getAllCosmetics() {
         return new ArrayList<>(available.values());
@@ -234,7 +235,7 @@ public class CosmeticManager {
                 }
                 root.add(entry.getKey(), obj);
             }
-            Files.createDirectories(configDir);
+            Files.createDirectories(dataDir);
             Path tempFile = dataFile.resolveSibling(dataFile.getFileName() + ".tmp");
             Files.writeString(tempFile, gson.toJson(root));
             try {
