@@ -20,7 +20,7 @@ public final class EmoteScreen extends Screen {
     private int maxScroll;
     private int listTop;
     private int listBottom;
-    private String selectedId = "wave";
+    private String selectedId = EmoteManager.getTitleScreenEmote();
 
     public EmoteScreen(Screen parent) {
         super(Text.literal("Npwymetica Emotes"));
@@ -54,6 +54,11 @@ public final class EmoteScreen extends Screen {
                 clearAndInit();
             }).dimensions(left, y, listWidth, 24).build());
         }
+
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Use on title"), button -> {
+            EmoteManager.setTitleScreenEmote(selectedId);
+            EmoteManager.setPreview(selectedId);
+        }).dimensions(width - 210, 16, 104, 20).build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button -> {
             if (client != null) client.setScreen(new MusicScreen(this));
