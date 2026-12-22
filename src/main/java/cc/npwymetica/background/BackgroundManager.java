@@ -418,8 +418,14 @@ public final class BackgroundManager {
         if (hadVideoFrame) textureReady = false;
     }
 
-    public List<String> getImages() { return images.stream().map(p -> p.getFileName().toString()).toList(); }
-    public List<String> getVideos() { return videos.stream().map(p -> p.getFileName().toString()).toList(); }
+    public List<String> getImages() {
+        if (imageDirectory == null) ensurePaths();
+        return images.stream().map(p -> p.getFileName().toString()).toList();
+    }
+    public List<String> getVideos() {
+        if (videoDirectory == null) ensurePaths();
+        return videos.stream().map(p -> p.getFileName().toString()).toList();
+    }
     public String getMode() { return mode; }
     public String getImagePlayback() { return imagePlayback; }
     public String getVideoPlayback() { return videoPlayback; }
