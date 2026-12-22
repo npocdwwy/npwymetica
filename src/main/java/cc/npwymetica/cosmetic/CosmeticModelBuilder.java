@@ -12,19 +12,14 @@ import net.minecraft.client.model.TexturedModelData;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Builds ModelPart tree from cubes. Child names use sanitized uuid/name
- * so per-bone animation can target them.
- */
+/** Builds a real parent/child ModelPart tree from Blockbench outliner groups. */
 public final class CosmeticModelBuilder {
-
     private CosmeticModelBuilder() {}
 
     public static String sanitizeName(String raw, int index) {
-        String childName = raw != null ? raw : "cube_" + index;
-        childName = childName.replaceAll("[^a-zA-Z0-9_\\-]", "_");
-        if (childName.isEmpty()) childName = "cube_" + index;
-        return childName;
+        String name = raw != null ? raw : "node_" + index;
+        name = name.replaceAll("[^a-zA-Z0-9_\\-]", "_");
+        return name.isEmpty() ? "node_" + index : name;
     }
 
     private static String partName(ModelCube cube, int index) {
@@ -32,131 +27,148 @@ public final class CosmeticModelBuilder {
         return sanitizeName(raw, index) + "_" + index;
     }
 
+    private static String bonePartName(ModelBone bone, int index) {
+        return sanitizeName(bone.uuid != null ? bone.uuid : bone.name, index) + "_bone";
+    }
+
     public static ModelPart build(Cosmetic cosmetic) {
         if (cosmetic.cubes == null || cosmetic.cubes.isEmpty()) {
             return TexturedModelData.of(new ModelData(), 64, 64).createModel();
         }
-
         int texW = 64, texH = 64;
-        for (ModelCube c : cosmetic.cubes) {
-            if (c.textureWidth > 0 && c.textureHeight > 0) {
-                texW = c.textureWidth;
-                texH = c.textureHeight;
-                break;
+        for (ModelCube cube : cosmetic.cubes) {
+            if (cube.textureWidth > 0 && cube.textureHeight > 0) {
+                texW = cube.textureWidth; texH = cube.textureHeight; break;
             }
         }
 
-        ModelData modelData = new ModelData();
-        ModelPartData root = modelData.getRoot();
-
-        int index = 0;
-        for (ModelCube cube : cosmetic.cubes) {
-            int cubeIndex = index++;
-            float sizeX = cube.toX - cube.fromX;
-            float sizeY = cube.toY - cube.fromY;
-            float sizeZ = cube.toZ - cube.fromZ;
-            if (sizeX <= 0 || sizeY <= 0 || sizeZ <= 0) continue;
-
-            float relFromX = cube.fromX - cube.originX;
-            float relFromY = cube.fromY - cube.originY;
-            float relFromZ = cube.fromZ - cube.originZ;
-
-            ModelPartBuilder builder = ModelPartBuilder.create()
-                    .uv(cube.u, cube.v)
-                    .cuboid(relFromX, relFromY, relFromZ, sizeX, sizeY, sizeZ, new Dilation(0));
-
-            ModelTransform transform = ModelTransform.of(
-                    cube.originX, cube.originY, cube.originZ,
-                    (float) Math.toRadians(cube.rotX),
-                    (float) Math.toRadians(cube.rotY),
-                    (float) Math.toRadians(cube.rotZ)
-            );
-
-            String childName = partName(cube, cubeIndex);
-            root.addChild(childName, builder, transform);
+        ModelData data = new ModelData();
+        ModelPartData root = data.getRoot();
+        Map<String, ModelPartData> boneData = new HashMap<>();
+        Map<String, ModelBone> boneById = new HashMap<>();
+        Map<String, Integer> boneIndices = new HashMap<>();
+        if (cosmetic.bones != null) {
+            for (int i = 0; i < cosmetic.bones.size(); i++) {
+                ModelBone bone = cosmetic.bones.get(i);
+                if (bone.uuid != null) {
+                    boneById.put(bone.uuid, bone);
+                    boneIndices.put(bone.uuid, i);
+                }
+            }
+            // Outliner is normally parent-first. Repeated passes also tolerate reordered data.
+            int remaining = boneById.size();
+            for (int pass = 0; pass <= boneById.size() && remaining > 0; pass++) {
+                for (ModelBone bone : cosmetic.bones) {
+                    if (bone.uuid == null || boneData.containsKey(bone.uuid)) continue;
+                    ModelPartData parent = bone.parentUuid == null ? root : boneData.get(bone.parentUuid);
+                    if (parent == null) continue;
+                    ModelBone parentBone = bone.parentUuid == null ? null : boneById.get(bone.parentUuid);
+                    float px = bone.originX - (parentBone == null ? 0 : parentBone.originX);
+                    float py = bone.originY - (parentBone == null ? 0 : parentBone.originY);
+                    float pz = bone.originZ - (parentBone == null ? 0 : parentBone.originZ);
+                    ModelPartData part = parent.addChild(bonePartName(bone, boneIndices.get(bone.uuid)),
+                            ModelPartBuilder.create(),
+                            ModelTransform.of(px, py, pz,
+                                    (float)Math.toRadians(bone.rotX),
+                                    (float)Math.toRadians(bone.rotY),
+                                    (float)Math.toRadians(bone.rotZ)));
+                    boneData.put(bone.uuid, part);
+                    remaining--;
+                }
+            }
         }
 
-        return TexturedModelData.of(modelData, texW, texH).createModel();
+        for (int i = 0; i < cosmetic.cubes.size(); i++) {
+            ModelCube cube = cosmetic.cubes.get(i);
+            float sx = cube.toX - cube.fromX, sy = cube.toY - cube.fromY, sz = cube.toZ - cube.fromZ;
+            if (sx <= 0 || sy <= 0 || sz <= 0) continue;
+            ModelBone parentBone = cube.parentUuid == null ? null : boneById.get(cube.parentUuid);
+            ModelPartData parent = cube.parentUuid == null ? root : boneData.get(cube.parentUuid);
+            if (parent == null) parent = root;
+            float ox = parentBone == null ? 0 : parentBone.originX;
+            float oy = parentBone == null ? 0 : parentBone.originY;
+            float oz = parentBone == null ? 0 : parentBone.originZ;
+            float pivotX = cube.originX - ox, pivotY = cube.originY - oy, pivotZ = cube.originZ - oz;
+            ModelPartBuilder builder = ModelPartBuilder.create().uv(cube.u, cube.v)
+                    .cuboid(cube.fromX - cube.originX, cube.fromY - cube.originY,
+                            cube.fromZ - cube.originZ, sx, sy, sz, new Dilation(0));
+            parent.addChild(partName(cube, i), builder,
+                    ModelTransform.of(pivotX, pivotY, pivotZ,
+                            (float)Math.toRadians(cube.rotX),
+                            (float)Math.toRadians(cube.rotY),
+                            (float)Math.toRadians(cube.rotZ)));
+        }
+        return TexturedModelData.of(data, texW, texH).createModel();
     }
 
     public static ModelPart getOrBuild(Cosmetic cosmetic) {
-        if (cosmetic.modelPart == null) {
-            cosmetic.modelPart = build(cosmetic);
-        }
+        if (cosmetic.modelPart == null) cosmetic.modelPart = build(cosmetic);
         return cosmetic.modelPart;
     }
 
-    /**
-     * Apply per-bone animation samples onto ModelPart children.
-     * Rest pose is the baked ModelTransform; we add animation as pitch/yaw/roll + pivot deltas.
-     * Returns a map of part → previous state so caller can reset after render.
-     */
-    public static Map<ModelPart, float[]> applyBoneAnimation(ModelPart root, Cosmetic cosmetic, AnimClip clip, float timeSeconds) {
+    private static ModelPart child(ModelPart parent, String name) {
+        if (parent == null) return null;
+        try { return parent.getChild(name); } catch (RuntimeException ignored) { return null; }
+    }
+
+    private static ModelPart resolveBone(ModelPart root, Cosmetic cosmetic, String uuid) {
+        if (cosmetic.bones == null) return null;
+        Map<String, ModelPart> resolved = new HashMap<>();
+        for (int i = 0; i < cosmetic.bones.size(); i++) {
+            ModelBone bone = cosmetic.bones.get(i);
+            if (bone.uuid == null) continue;
+            ModelPart parent = bone.parentUuid == null ? root : resolved.get(bone.parentUuid);
+            ModelPart part = child(parent, bonePartName(bone, i));
+            if (part != null) resolved.put(bone.uuid, part);
+        }
+        return resolved.get(uuid);
+    }
+
+    public static Map<ModelPart, float[]> applyBoneAnimation(ModelPart root, Cosmetic cosmetic,
+                                                               AnimClip clip, float timeSeconds) {
         Map<ModelPart, float[]> backup = new HashMap<>();
         if (clip == null || root == null) return backup;
-
         Map<String, AnimClip.Sample> samples = clip.sampleAll(timeSeconds);
-        if (samples.isEmpty()) {
-            // fallback whole-model root
-            return backup;
-        }
-
-        // Resolve children via known cube uuid/name (avoids relying on Map visibility)
-        int index = 0;
-        if (cosmetic != null && cosmetic.cubes != null) {
-            for (ModelCube cube : cosmetic.cubes) {
-                String childName = partName(cube, index++);
-                ModelPart part;
-                try {
-                    part = root.getChild(childName);
-                } catch (Exception e) {
-                    continue;
-                }
-                if (part == null) continue;
-                AnimClip.Sample s = findSample(samples, childName, cube);
-                if (s == null && cube.uuid != null) s = samples.get(cube.uuid);
-                if (s == null && cube.name != null) s = samples.get(cube.name);
-                if (s == null) continue;
-
-                backup.put(part, new float[]{
-                        part.originX, part.originY, part.originZ,
-                        part.pitch, part.yaw, part.roll,
-                        part.xScale, part.yScale, part.zScale
-                });
-                // Blockbench position is in pixels (1/16 block); ModelPart pivot uses the same unit after /16.
-                part.originX += s.position[0] / 16f;
-                part.originY += s.position[1] / 16f;
-                part.originZ += s.position[2] / 16f;
-                part.pitch += (float) Math.toRadians(s.rotation[0]);
-                part.yaw   += (float) Math.toRadians(s.rotation[1]);
-                part.roll  += (float) Math.toRadians(s.rotation[2]);
-                part.xScale *= s.scale[0];
-                part.yScale *= s.scale[1];
-                part.zScale *= s.scale[2];
+        if (cosmetic.bones != null) {
+            for (ModelBone bone : cosmetic.bones) {
+                if (bone.uuid == null) continue;
+                AnimClip.Sample sample = samples.get(bone.uuid);
+                if (sample == null && bone.name != null) sample = samples.get(bone.name);
+                ModelPart part = resolveBone(root, cosmetic, bone.uuid);
+                applySample(part, sample, backup);
             }
+        }
+        for (int i = 0; i < cosmetic.cubes.size(); i++) {
+            ModelCube cube = cosmetic.cubes.get(i);
+            ModelPart parent = cube.parentUuid == null ? root : resolveBone(root, cosmetic, cube.parentUuid);
+            ModelPart part = child(parent, partName(cube, i));
+            AnimClip.Sample sample = cube.uuid == null ? null : samples.get(cube.uuid);
+            if (sample == null && cube.name != null) sample = samples.get(cube.name);
+            applySample(part, sample, backup);
         }
         return backup;
     }
 
-    public static void restoreBoneAnimation(Map<ModelPart, float[]> backup) {
-        if (backup == null) return;
-        for (var e : backup.entrySet()) {
-            ModelPart part = e.getKey();
-            float[] b = e.getValue();
-            part.originX = b[0]; part.originY = b[1]; part.originZ = b[2];
-            part.pitch = b[3]; part.yaw = b[4]; part.roll = b[5];
-            part.xScale = b[6]; part.yScale = b[7]; part.zScale = b[8];
-        }
+    private static void applySample(ModelPart part, AnimClip.Sample sample, Map<ModelPart, float[]> backup) {
+        if (part == null || sample == null) return;
+        backup.put(part, new float[]{part.originX,part.originY,part.originZ,part.pitch,part.yaw,part.roll,
+                part.xScale,part.yScale,part.zScale});
+        part.originX += sample.position[0] / 16f;
+        part.originY += sample.position[1] / 16f;
+        part.originZ += sample.position[2] / 16f;
+        part.pitch += (float)Math.toRadians(sample.rotation[0]);
+        part.yaw += (float)Math.toRadians(sample.rotation[1]);
+        part.roll += (float)Math.toRadians(sample.rotation[2]);
+        part.xScale *= sample.scale[0]; part.yScale *= sample.scale[1]; part.zScale *= sample.scale[2];
     }
 
-    private static AnimClip.Sample findSample(Map<String, AnimClip.Sample> samples, String childName, ModelCube cube) {
-        AnimClip.Sample sample = samples.get(childName);
-        if (sample != null) return sample;
-        if (cube.uuid != null) {
-            sample = samples.get(cube.uuid);
-            if (sample != null) return sample;
+    public static void restoreBoneAnimation(Map<ModelPart, float[]> backup) {
+        if (backup == null) return;
+        for (var entry : backup.entrySet()) {
+            ModelPart part = entry.getKey(); float[] b = entry.getValue();
+            part.originX=b[0]; part.originY=b[1]; part.originZ=b[2];
+            part.pitch=b[3]; part.yaw=b[4]; part.roll=b[5];
+            part.xScale=b[6]; part.yScale=b[7]; part.zScale=b[8];
         }
-        if (cube.name != null) return samples.get(cube.name);
-        return null;
     }
 }
