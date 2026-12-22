@@ -4,16 +4,27 @@
   "version": "${version}",
   "name": "Npwymetica",
   "description": "Client cosmetics and animated emotes with optional server synchronization.",
-  "authors": ["Npwymetica"],
+  "authors": [
+    "Npwymetica"
+  ],
   "contact": {},
   "license": "MIT",
   "icon": "assets/npwymetica/icon.png",
   "environment": "*",
   "entrypoints": {
-    "main": ["cc.npwymetica.Npwymetica"],
-    "client": ["cc.npwymetica.client.NpwymeticaClient"]
+    "main": [
+      "cc.npwymetica.Npwymetica"
+    ],
+    "client": [
+      "cc.npwymetica.client.NpwymeticaClient"
+    ],
+    "modmenu": [
+      "cc.npwymetica.compat.NpwymeticaModMenu"
+    ]
   },
-  "mixins": ["npwymetica.mixins.json"],
+  "mixins": [
+    "npwymetica.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.18.0",
     "minecraft": "~1.21.11",
