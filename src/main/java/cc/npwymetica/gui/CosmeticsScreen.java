@@ -50,8 +50,8 @@ public class CosmeticsScreen extends Screen {
         // Compact layouts reserve a narrow right-hand preview rail.
         showPreview = true;
         compactLayout = this.width < 620;
-        rowHeight = compactLayout ? 52 : 52;
-        listWidth = Math.max(120, this.width - (compactLayout ? 152 : 196));
+        rowHeight = compactLayout ? 60 : 66;
+        listWidth = Math.max(120, this.width - (compactLayout ? 152 : 310));
 
         searchBox = new TextFieldWidget(this.textRenderer, 20, 34,
                 compactLayout ? 140 : 160, 18, Text.literal("Search"));
@@ -320,9 +320,8 @@ public class CosmeticsScreen extends Screen {
                 Cosmetic cosmetic = list.get(i);
                 int x = listX;
                 context.fill(x, y + 2, x + 40, y + rowHeight - 2, 0xAA171B25);
-                manager.setPreviewCosmetic(cosmetic.id);
-                PlayerPreview.draw(context, x + 1, y + 2, x + 39, y + rowHeight - 2,
-                        22, mouseX, mouseY, delta);
+                PlayerPreview.drawCosmeticOnly(context, x + 1, y + 2, x + 39, y + rowHeight - 2,
+                        38, mouseX, mouseY, delta, cosmetic.id);
             }
         } finally {
             manager.setPreviewCosmetic(null);
@@ -330,10 +329,10 @@ public class CosmeticsScreen extends Screen {
     }
 
     private void renderPreview(DrawContext context, int mouseX, int mouseY, float delta) {
-        int panelW = compactLayout ? 104 : 140;
+        int panelW = compactLayout ? 112 : 260;
         int panelX = this.width - panelW - (compactLayout ? 8 : 16);
         int panelY = contentTop;
-        int panelH = Math.min(compactLayout ? 150 : 200,
+        int panelH = Math.min(compactLayout ? 180 : 320,
                 Math.max(96, this.height - contentTop - 48));
 
         context.fill(panelX, panelY, panelX + panelW, panelY + panelH, 0xCC101018);
@@ -341,13 +340,13 @@ public class CosmeticsScreen extends Screen {
         context.fill(panelX, panelY + panelH - 1, panelX + panelW, panelY + panelH, 0xFF83DDF2);
         context.fill(panelX, panelY, panelX + 1, panelY + panelH, 0xFF83DDF2);
         context.fill(panelX + panelW - 1, panelY, panelX + panelW, panelY + panelH, 0xFF83DDF2);
-        context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("Player"),
+        context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("PLAYER PREVIEW"),
                 panelX + panelW / 2, panelY + 4, 0xFFFFFF);
 
         manager.setPreviewCosmetic(previewId);
         try {
             PlayerPreview.draw(context, panelX + 4, panelY + 18, panelX + panelW - 4,
-                    panelY + panelH - 6, compactLayout ? 40 : 55,
+                    panelY + panelH - 6, compactLayout ? 48 : 105,
                     (float) mouseX, (float) mouseY, delta);
         } finally {
             manager.setPreviewCosmetic(null);
