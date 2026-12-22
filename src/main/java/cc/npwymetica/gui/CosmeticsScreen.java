@@ -12,6 +12,7 @@ import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
+import net.minecraft.util.Util;
 
 import java.util.List;
 import java.util.Locale;
@@ -101,8 +102,18 @@ public class CosmeticsScreen extends Screen {
             contentTop = 62;
         }
 
+        int footerY = this.height - 28;
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Open Models"), btn -> {
+            try {
+                java.nio.file.Files.createDirectories(manager.getCosmeticsDir());
+                Util.getOperatingSystem().open(manager.getCosmeticsDir().toFile());
+            } catch (Exception e) {
+                status("Could not open model folder");
+            }
+        }).dimensions(this.width / 2 - 86, footerY, 94, 20).build());
+
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Done"), btn -> this.close())
-                .dimensions(this.width / 2 - 40, this.height - 28, 80, 20).build());
+                .dimensions(this.width / 2 + 12, footerY, 74, 20).build());
 
         List<Cosmetic> list = filtered();
         int row = 0;
