@@ -39,6 +39,7 @@ public final class BackgroundManager {
     private static final Identifier TEXTURE_ID = Identifier.of(Npwymetica.MOD_ID, "background/current");
     private final AtomicBoolean videoRunning = new AtomicBoolean(false);
     private final AtomicBoolean videoEnded = new AtomicBoolean(false);
+    private volatile boolean fallbackToImages;
     private final AtomicReference<BufferedImage> decodedFrame = new AtomicReference<>();
     private volatile long frameVersion;
     private long uploadedFrameVersion = -1;
@@ -181,21 +182,28 @@ public final class BackgroundManager {
      * Explicitly refreshes the video library. Normal ticks and screen rendering
      * use the cached list and never touch the video directory.
      */
-    public synchronized void reloadVideoFiles() {
-        if (videoDirectory == null) ensurePaths();
-        try (var stream = Files.list(videoDirectory)) {
-            List<Path> refreshed = stream.filter(Files::isRegularFile)
-                    .filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".mp4"))
-                    .sorted(Comparator.comparing(p -> p.getFileName().toString().toLowerCase(Locale.ROOT)))
-                    .limit(32).toList();
-            videos = refreshed;
+    public synchronized void reloadMediaFiles() {
+        if (imageDirectory == null) ensurePaths();
+        try {
+            scanFiles();
+            imageIndex = -1;
             videoIndex = -1;
+            lastImageIndex = -1;
             lastVideoIndex = -1;
+            nextImageAt = 0;
+            currentSource = null;
+            fallbackToImages = false;
             stopVideo();
-            Npwymetica.LOGGER.info("Reloaded background video library: {} file(s)", videos.size());
+            textureReady = false;
+            Npwymetica.LOGGER.info("Reloaded background library: {} image(s), {} video(s)",
+                    images.size(), videos.size());
         } catch (IOException e) {
-            Npwymetica.LOGGER.warn("Could not reload background video folder", e);
+            Npwymetica.LOGGER.warn("Could not reload background folders", e);
         }
+    }
+
+    public void reloadVideoFiles() {
+        reloadMediaFiles();
     }
 
     public void tick(MinecraftClient client) {
@@ -248,8 +256,8 @@ public final class BackgroundManager {
     }
 
     private boolean useVideo() {
-        // An empty video folder must not suppress the image fallback.
-        return !videos.isEmpty() && !"IMAGES".equals(mode);
+        // A broken video should not leave every screen with a blank background.
+        return !fallbackToImages && !videos.isEmpty() && !"IMAGES".equals(mode);
     }
 
     public void draw(DrawContext context, int width, int height) {
@@ -399,7 +407,10 @@ public final class BackgroundManager {
             Thread.currentThread().interrupt();
         } catch (Exception e) {
             Npwymetica.LOGGER.warn("Background video decoder stopped for {}", video.getFileName(), e);
-            if (generation == videoGeneration) videoEnded.set(true);
+            if (generation == videoGeneration) {
+                fallbackToImages = true;
+                videoEnded.set(true);
+            }
         } finally {
             NIOUtils.closeQuietly(channel);
             if (generation == videoGeneration) videoRunning.set(false);
@@ -436,6 +447,7 @@ public final class BackgroundManager {
         if (!List.of("AUTO", "IMAGES", "VIDEOS").contains(value)) return;
         if (!mode.equals(value)) {
             mode = value;
+            fallbackToImages = false;
             currentSource = null;
             textureReady = false;
             nextImageAt = 0;
@@ -445,12 +457,12 @@ public final class BackgroundManager {
         saveConfig();
     }
     public void setPlayback(boolean video, String value) {
-        if (video) { videoPlayback = value; videoIndex = -1; stopVideo(); }
+        if (video) { videoPlayback = value; videoIndex = -1; fallbackToImages = false; stopVideo(); }
         else { imagePlayback = value; imageIndex = -1; nextImageAt = 0; }
         saveConfig();
     }
     public void selectFile(boolean video, String name) {
-        if (video) { selectedVideo = name; videoPlayback = "SPECIFIC"; videoIndex = -1; stopVideo(); }
+        if (video) { selectedVideo = name; videoPlayback = "SPECIFIC"; videoIndex = -1; fallbackToImages = false; stopVideo(); }
         else { selectedImage = name; imagePlayback = "SPECIFIC"; imageIndex = -1; nextImageAt = 0; }
         saveConfig();
     }
