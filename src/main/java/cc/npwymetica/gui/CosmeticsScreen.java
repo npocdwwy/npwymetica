@@ -49,15 +49,16 @@ public class CosmeticsScreen extends Screen {
     protected void init() {
         // Keep the live 3D player preview visible at every GUI scale.
         // Compact layouts reserve a narrow right-hand preview rail.
-        showPreview = true;
-        compactLayout = this.width < 800;
-        int previewRailWidth = compactLayout ? (this.width < 420 ? 88 : 112) : 260;
-        int previewGap = compactLayout ? 24 : 50;
-        listWidth = Math.max(100, this.width - previewRailWidth - previewGap);
+        compactLayout = this.width < 1000;
+        showPreview = this.width >= 520;
+        int previewRailWidth = showPreview ? (compactLayout ? 112 : 260) : 0;
+        int previewGap = showPreview ? (compactLayout ? 24 : 50) : 20;
+        listWidth = Math.max(80, this.width - 40 - previewRailWidth - previewGap);
         rowHeight = compactLayout ? (listWidth < 390 ? 82 : 60) : 66;
 
+        int searchWidth = Math.min(compactLayout ? 140 : 160, Math.max(72, listWidth / 2 - 8));
         searchBox = new TextFieldWidget(this.textRenderer, 20, 34,
-                compactLayout ? 140 : 160, 18, Text.literal("Search"));
+                searchWidth, 18, Text.literal("Search"));
         searchBox.setPlaceholder(Text.literal("Search..."));
         this.addDrawableChild(searchBox);
 
@@ -71,7 +72,8 @@ public class CosmeticsScreen extends Screen {
             filterType = categories[(current + 1) % categories.length];
             scrollOffset = 0;
             this.clearAndInit();
-        }).dimensions(compactLayout ? 168 : 190, 34, compactLayout ? 112 : 90, 18).build());
+        }).dimensions(24 + searchWidth, 34,
+                Math.max(64, Math.min(compactLayout ? 112 : 90, listWidth - searchWidth - 8)), 18).build());
 
         if (compactLayout) {
             int actionY = 56;
@@ -108,17 +110,20 @@ public class CosmeticsScreen extends Screen {
             contentTop = 62;
         }
 
+        int navGap = 4;
+        int navWidth = Math.max(48, Math.min(76, (this.width - 32 - navGap * 2) / 3));
+        int navStart = this.width - 16 - navWidth * 3 - navGap * 2;
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Music"), btn -> {
             if (this.client != null) this.client.setScreen(new MusicScreen(this));
-        }).dimensions(this.width - 246, 8, 76, 20).build());
+        }).dimensions(navStart, 8, navWidth, 20).build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Emotes"), btn -> {
             if (this.client != null) this.client.setScreen(new EmoteScreen(this));
-        }).dimensions(this.width - 164, 8, 76, 20).build());
+        }).dimensions(navStart + navWidth + navGap, 8, navWidth, 20).build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Background"), btn -> {
             if (this.client != null) this.client.setScreen(new BackgroundScreen(this));
-        }).dimensions(this.width - 82, 8, 76, 20).build());
+        }).dimensions(navStart + (navWidth + navGap) * 2, 8, navWidth, 20).build());
 
         int footerY = this.height - 28;
         this.addDrawableChild(ButtonWidget.builder(
@@ -226,8 +231,8 @@ public class CosmeticsScreen extends Screen {
             boolean secondRow = splitActions && i >= firstRowCount;
             if (secondRow && i == firstRowCount) x = listX;
             int buttonWidth = splitActions
-                    ? (secondRow ? Math.max(1, (listWidth - gap) / 2) : firstRowWidth)
-                    : firstRowWidth;
+                    ? (secondRow ? Math.max(32, (listWidth - gap) / 2) : Math.max(32, firstRowWidth))
+                    : Math.max(32, firstRowWidth);
             int buttonY = splitActions && secondRow ? y + 48 : y + 28;
             this.addDrawableChild(ButtonWidget.builder(Text.literal(action), btn -> {
                 switch (currentAction) {
@@ -367,7 +372,7 @@ public class CosmeticsScreen extends Screen {
     }
 
     private void renderPreview(DrawContext context, int mouseX, int mouseY, float delta) {
-        int panelW = compactLayout ? (this.width < 420 ? 88 : 112) : 260;
+        int panelW = compactLayout ? 112 : 260;
         int panelX = this.width - panelW - (compactLayout ? 8 : 16);
         int panelY = contentTop;
         int panelH = Math.min(compactLayout ? 180 : 320,
