@@ -295,7 +295,7 @@ public final class BackgroundManager {
             uploadedFrameVersion = frameVersion;
         }
         if (texture == null || !textureReady) return;
-        context.drawTexture(RenderPipelines.GUI_TEXTURED, TEXTURE_ID, 0, 0, 0.0f, 0.0f, width, height, textureWidth, textureHeight);
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, TEXTURE_ID, 0, 0, 0.0f, 0.0f, textureWidth, textureHeight, textureWidth, textureHeight);
         int alpha = Math.round(darken * 255.0f);
         if (alpha > 0) context.fill(0, 0, width, height, alpha << 24);
     }
