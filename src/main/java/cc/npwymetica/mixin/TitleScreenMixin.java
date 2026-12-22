@@ -3,6 +3,7 @@ package cc.npwymetica.mixin;
 import cc.npwymetica.background.BackgroundManager;
 import cc.npwymetica.emote.EmoteManager;
 import cc.npwymetica.gui.CosmeticsScreen;
+import cc.npwymetica.gui.EmoteScreen;
 import cc.npwymetica.gui.MusicScreen;
 import cc.npwymetica.gui.PlayerPreview;
 import net.minecraft.client.MinecraftClient;
@@ -30,17 +31,41 @@ public abstract class TitleScreenMixin {
 
     @Inject(method = "init", at = @At("TAIL"))
     private void npwymetica$addQuickAccessButtons(CallbackInfo ci) {
-        int buttonWidth = 92;
-        int gap = 6;
-        int startX = width - buttonWidth * 2 - gap - 12;
         Screen parent = (Screen)(Object)this;
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button ->
-                MinecraftClient.getInstance().setScreen(new MusicScreen(parent)))
-                .dimensions(startX, 8, buttonWidth, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Customize"), button ->
-                MinecraftClient.getInstance().setScreen(new CosmeticsScreen()))
-                .dimensions(startX + buttonWidth + gap, 8, buttonWidth, 20).build());
+        if (width >= 700 && height >= 360) {
+            int panelWidth = Math.min(190, Math.max(166, width / 5));
+            int panelHeight = Math.min(276, height - 72);
+            int panelX = 12;
+            int panelY = Math.max(36, (height - panelHeight) / 2);
+            int buttonY = panelY + panelHeight - 48;
+            int gap = 5;
+            int buttonWidth = (panelWidth - 18 - gap) / 2;
+
+            addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button ->
+                    MinecraftClient.getInstance().setScreen(new MusicScreen(parent)))
+                    .dimensions(panelX + 6, buttonY, buttonWidth, 20).build());
+            addDrawableChild(ButtonWidget.builder(Text.literal("Style"), button ->
+                    MinecraftClient.getInstance().setScreen(new CosmeticsScreen()))
+                    .dimensions(panelX + 6 + buttonWidth + gap, buttonY, buttonWidth, 20).build());
+            addDrawableChild(ButtonWidget.builder(Text.literal("Emotes"), button ->
+                    MinecraftClient.getInstance().setScreen(new EmoteScreen(parent)))
+                    .dimensions(panelX + 6, buttonY + 23, panelWidth - 12, 20).build());
+        } else {
+            int buttonWidth = 58;
+            int gap = 4;
+            int totalWidth = buttonWidth * 3 + gap * 2;
+            int startX = Math.max(4, width - totalWidth - 8);
+            addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button ->
+                    MinecraftClient.getInstance().setScreen(new MusicScreen(parent)))
+                    .dimensions(startX, 8, buttonWidth, 20).build());
+            addDrawableChild(ButtonWidget.builder(Text.literal("Style"), button ->
+                    MinecraftClient.getInstance().setScreen(new CosmeticsScreen()))
+                    .dimensions(startX + buttonWidth + gap, 8, buttonWidth, 20).build());
+            addDrawableChild(ButtonWidget.builder(Text.literal("Emotes"), button ->
+                    MinecraftClient.getInstance().setScreen(new EmoteScreen(parent)))
+                    .dimensions(startX + (buttonWidth + gap) * 2, 8, buttonWidth, 20).build());
+        }
     }
 
     @Inject(method = "renderBackground", at = @At("TAIL"))
@@ -56,19 +81,37 @@ public abstract class TitleScreenMixin {
     @Inject(method = "render", at = @At("TAIL"))
     private void npwymetica$renderCharacterPreview(DrawContext context, int mouseX, int mouseY,
                                                     float delta, CallbackInfo ci) {
-        EmoteManager.setPreview(EmoteManager.getTitleScreenEmote());
-        int panelWidth = Math.min(210, Math.max(150, width / 4));
-        int panelX = width - panelWidth - 8;
-        int panelTop = 34;
-        int panelBottom = height - 56;
-        if (panelBottom - panelTop < 100) return;
+        if (width < 700 || height < 360) return;
 
-        context.fill(panelX, panelTop, panelX + panelWidth, panelBottom, 0x660A0D14);
-        context.fill(panelX, panelTop, panelX + panelWidth, panelTop + 1, 0xAA83DDF2);
-        PlayerPreview.drawTitleScreen(context, panelX + 4, panelTop + 4,
-                panelX + panelWidth - 4, panelBottom - 4,
-                Math.min(112, (panelBottom - panelTop) / 2), delta);
-        context.drawCenteredTextWithShadow(MinecraftClient.getInstance().textRenderer,
-                Text.literal("YOUR CHARACTER"), panelX + panelWidth / 2, panelTop + 4, 0xFFB5EEFF);
+        EmoteManager.setPreview(EmoteManager.getTitleScreenEmote());
+
+        int panelWidth = Math.min(190, Math.max(166, width / 5));
+        int panelHeight = Math.min(276, height - 72);
+        int panelX = 12;
+        int panelY = Math.max(36, (height - panelHeight) / 2);
+        int panelBottom = panelY + panelHeight;
+
+        // Essential-inspired character card: avatar first, quick actions below.
+        context.fill(panelX, panelY, panelX + panelWidth, panelBottom, 0xD910121A);
+        context.fill(panelX, panelY, panelX + panelWidth, panelY + 1, 0xFF83DDF2);
+        context.fill(panelX, panelY, panelX + 1, panelBottom, 0xAA83DDF2);
+        context.fill(panelX + panelWidth - 1, panelY, panelX + panelWidth, panelBottom, 0xAA83DDF2);
+        context.fill(panelX, panelBottom - 1, panelX + panelWidth, panelBottom, 0xAA83DDF2);
+
+        MinecraftClient client = MinecraftClient.getInstance();
+        context.drawCenteredTextWithShadow(client.textRenderer,
+                Text.literal("NPW YMETICA"), panelX + panelWidth / 2, panelY + 8, 0xFFB5EEFF);
+
+        int previewBottom = panelBottom - 76;
+        PlayerPreview.drawTitleScreen(context, panelX + 5, panelY + 26,
+                panelX + panelWidth - 5, previewBottom,
+                Math.min(118, Math.max(72, (previewBottom - panelY - 26) / 2)), delta);
+
+        context.drawCenteredTextWithShadow(client.textRenderer,
+                Text.literal(client.getSession().getUsername()),
+                panelX + panelWidth / 2, panelBottom - 69, 0xFFFFFFFF);
+        context.drawCenteredTextWithShadow(client.textRenderer,
+                Text.literal("Emote: " + EmoteManager.getTitleScreenEmote()),
+                panelX + panelWidth / 2, panelBottom - 57, 0xFF9AA6B8);
     }
 }
