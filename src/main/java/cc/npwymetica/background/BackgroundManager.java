@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public final class BackgroundManager {
     private static final BackgroundManager INSTANCE = new BackgroundManager();
-    private static final int MAX_TEXTURE_DIMENSION = 4096;
+    private static final int MAX_TEXTURE_DIMENSION = 1920;
     private static final long MAX_IMAGE_BYTES = 32L * 1024 * 1024;
     private static final long MAX_VIDEO_BYTES = 512L * 1024 * 1024;
     private static final Identifier TEXTURE_ID = Identifier.of(Npwymetica.MOD_ID, "background/current");
@@ -57,7 +57,6 @@ public final class BackgroundManager {
     private int lastImageIndex = -1;
     private int lastVideoIndex = -1;
     private long nextImageAt;
-    private long nextRescanAt;
     private long imageIntervalMs = 15_000;
     private float darken = 0.38f;
     private String mode = "AUTO";
@@ -74,7 +73,8 @@ public final class BackgroundManager {
     private BackgroundManager() {}
     public static BackgroundManager getInstance() { return INSTANCE; }
 
-    private void ensurePaths() {
+    private synchronized void ensurePaths() {
+        if (imageDirectory != null && videoDirectory != null && configPath != null) return;
         Path root = getRootDirectory();
         imageDirectory = root.resolve("images");
         videoDirectory = root.resolve("videos");
@@ -177,10 +177,25 @@ public final class BackgroundManager {
         videoIndex = videos.isEmpty() ? -1 : Math.max(-1, Math.min(videoIndex, videos.size() - 1));
     }
 
-    public void refreshFiles() {
-        if (imageDirectory == null) ensurePaths();
-        try { scanFiles(); }
-        catch (IOException e) { Npwymetica.LOGGER.warn("Could not scan background media", e); }
+    /**
+     * Explicitly refreshes the video library. Normal ticks and screen rendering
+     * use the cached list and never touch the video directory.
+     */
+    public synchronized void reloadVideoFiles() {
+        if (videoDirectory == null) ensurePaths();
+        try (var stream = Files.list(videoDirectory)) {
+            List<Path> refreshed = stream.filter(Files::isRegularFile)
+                    .filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".mp4"))
+                    .sorted(Comparator.comparing(p -> p.getFileName().toString().toLowerCase(Locale.ROOT)))
+                    .limit(32).toList();
+            videos = refreshed;
+            videoIndex = -1;
+            lastVideoIndex = -1;
+            stopVideo();
+            Npwymetica.LOGGER.info("Reloaded background video library: {} file(s)", videos.size());
+        } catch (IOException e) {
+            Npwymetica.LOGGER.warn("Could not reload background video folder", e);
+        }
     }
 
     public void tick(MinecraftClient client) {
@@ -191,11 +206,6 @@ public final class BackgroundManager {
                 || client.currentScreen instanceof cc.npwymetica.gui.BackgroundScreen;
         if (!relevant) { stopVideo(); return; }
         if (imageDirectory == null) ensurePaths();
-        if (System.currentTimeMillis() >= nextRescanAt) {
-            try { scanFiles(); loadConfig(); }
-            catch (IOException e) { Npwymetica.LOGGER.warn("Could not rescan background files", e); }
-            nextRescanAt = System.currentTimeMillis() + 10_000;
-        }
         if (useVideo() && !videos.isEmpty()) {
             if (videoEnded.getAndSet(false)) {
                 videoRunning.set(false);
@@ -408,8 +418,8 @@ public final class BackgroundManager {
         if (hadVideoFrame) textureReady = false;
     }
 
-    public List<String> getImages() { refreshFiles(); return images.stream().map(p -> p.getFileName().toString()).toList(); }
-    public List<String> getVideos() { refreshFiles(); return videos.stream().map(p -> p.getFileName().toString()).toList(); }
+    public List<String> getImages() { return images.stream().map(p -> p.getFileName().toString()).toList(); }
+    public List<String> getVideos() { return videos.stream().map(p -> p.getFileName().toString()).toList(); }
     public String getMode() { return mode; }
     public String getImagePlayback() { return imagePlayback; }
     public String getVideoPlayback() { return videoPlayback; }
