@@ -57,6 +57,10 @@ public final class EmoteScreen extends Screen {
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button -> {
             if (client != null) client.setScreen(new MusicScreen(this));
+        }).dimensions(width - 180, 16, 80, 20).build());
+
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Background"), button -> {
+            if (client != null) client.setScreen(new BackgroundScreen(this));
         }).dimensions(width - 98, 16, 80, 20).build());
 
         int footerY = height - 28;
