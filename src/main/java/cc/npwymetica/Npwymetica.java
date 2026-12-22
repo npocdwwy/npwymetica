@@ -56,7 +56,9 @@ public class Npwymetica implements ModInitializer {
             ServerPlayerEntity sender = context.player();
             if (payload.entityId() != sender.getId() || payload.transferId() == null
                     || !payload.transferId().matches("remote_" + sender.getId() + "_[a-zA-Z0-9_-]{1,64}")
-                    || payload.transferId().length() > 128 || payload.chunkCount() < 1
+                    || payload.transferId().length() > 128 || payload.totalBytes() < 1
+                    || payload.totalBytes() > 2 * 1024 * 1024 || payload.sha256() == null
+                    || !payload.sha256().matches("[a-fA-F0-9]{64}") || payload.chunkCount() < 1
                     || payload.chunkCount() > 256 || payload.chunkIndex() < 0
                     || payload.chunkIndex() >= payload.chunkCount() || payload.data() == null
                     || payload.data().length() > 12000) return;
