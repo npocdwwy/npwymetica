@@ -414,8 +414,13 @@ Trong thư mục `example_cosmetics/` của source:
 | `crown.json` | Mũ vàng đơn giản (JSON cubes) |
 | `angel_wings.json` | Cánh gắn `BODY` |
 | `blockbench_hat.bbmodel` | Mũ Blockbench + animation loop ~2s |
+| `aurora_halo.bbmodel` | Halo phát sáng, xoay và nhún |
+| `storm_wings.bbmodel` | Cánh nhiều feather, có clip Flap / Fold |
+| `arcane_backpack.bbmodel` | Ba cụm bone, reactor pulse và thruster |
+| `phoenix_tail.bbmodel` | Đuôi lửa nhiều bone, animation sway |
+| `crystal_crown.bbmodel` | Vương miện tinh thể, glow và pulse |
 
-Copy các file này vào `config/npwymetica/cosmetics/` rồi bấm **Reload Models**.
+Copy các file muốn thử vào `.minecraft/npwymetica/cosmetics/` rồi bấm **Reload Models**. Texture PNG được nhúng trong từng file và tự xuất cạnh model khi tải lần đầu.
 
 ---
 
@@ -516,6 +521,16 @@ It does not replace Minecraft's vanilla Elytra flight physics or grant flight.
 ## Custom Blockbench Emotes
 
 **Test asset:** [`example_emotes/test_wave.bbmodel`](example_emotes/test_wave.bbmodel) is a minimal looping right-arm wave animation for validating custom emote loading and bone mapping.
+
+**Complex test asset:** [`example_emotes/animation_gauntlet.bbmodel`](example_emotes/animation_gauntlet.bbmodel) contains six clips: Wave, Groove, Cheer, Bow, Robot, and Spin. It targets all six supported player bones (head, body, both arms, and both legs), and includes looping and one-shot clips with rotation and position channels.
+
+To test the full set:
+1. Copy the five `.bbmodel` files from `example_cosmetics/` into `.minecraft/npwymetica/cosmetics/`.
+2. Launch the game, open Cosmetics with **Right Shift**, and press **Reload Models**.
+3. Equip one cosmetic at a time first. Then test combinations to check attachment overlap and render cost.
+4. Copy `example_emotes/animation_gauntlet.bbmodel` into `.minecraft/npwymetica/emotes/models/`.
+5. Open Emotes with **G**, press **Reload custom emotes**, then test all six clips. Each clip appears as a separate custom emote entry.
+6. For multiplayer testing, copy the emote file to every client. Custom emote files are still not transferred by LAN sync.
 
 To test it:
 1. Launch the game once with Npwymetica installed so the data folders are created.
