@@ -53,14 +53,14 @@ public abstract class TitleScreenMixin {
         }
     }
 
-    @Inject(method = "render", at = @At("HEAD"))
+    @Inject(method = "render", at = @At("TAIL"))
     private void npwymetica$renderCharacterPreview(DrawContext context, int mouseX, int mouseY,
                                                     float delta, CallbackInfo ci) {
         EmoteManager.setPreview(EmoteManager.getTitleScreenEmote());
         int panelWidth = Math.min(210, Math.max(150, width / 4));
         int panelX = width - panelWidth - 8;
         int panelTop = 34;
-        int panelBottom = height - 28;
+        int panelBottom = height - 56;
         if (panelBottom - panelTop < 100) return;
 
         context.fill(panelX, panelTop, panelX + panelWidth, panelBottom, 0x660A0D14);
