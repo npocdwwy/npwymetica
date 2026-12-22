@@ -119,7 +119,7 @@ public final class BlockbenchModelLoader {
         }
         if (root.has("glow")) cos.renderFlags.glow = root.get("glow").getAsBoolean();
         if (root.has("cull")) cos.renderFlags.cull = root.get("cull").getAsBoolean();
-        if (root.has("lodDistance")) cos.renderFlags.lodDistance = root.get("lodDistance").getAsFloat();
+        if (root.has("lodDistance")) cos.renderFlags.lodDistance = getF(root, "lodDistance", cos.renderFlags.lodDistance);
         if (root.has("lodSimplify")) cos.renderFlags.lodSimplify = root.get("lodSimplify").getAsBoolean();
 
         // Optional simple-format animations use the same keyframe schema as Blockbench.
@@ -217,7 +217,7 @@ public final class BlockbenchModelLoader {
             // Render flags
             if (meta.has("glow")) cos.renderFlags.glow = meta.get("glow").getAsBoolean();
             if (meta.has("cull")) cos.renderFlags.cull = meta.get("cull").getAsBoolean();
-            if (meta.has("lodDistance")) cos.renderFlags.lodDistance = meta.get("lodDistance").getAsFloat();
+            if (meta.has("lodDistance")) cos.renderFlags.lodDistance = getF(meta, "lodDistance", cos.renderFlags.lodDistance);
             if (meta.has("lodSimplify")) cos.renderFlags.lodSimplify = meta.get("lodSimplify").getAsBoolean();
         }
 
@@ -575,6 +575,18 @@ public final class BlockbenchModelLoader {
     }
 
     private static float getF(JsonObject obj, String key, float def) {
-        return obj.has(key) ? obj.get(key).getAsFloat() : def;
+        if (!obj.has(key) || !obj.get(key).isJsonPrimitive()
+                || !obj.getAsJsonPrimitive(key).isNumber()) return def;
+        final float value;
+        try {
+            value = obj.get(key).getAsFloat();
+        } catch (RuntimeException ignored) {
+            return def;
+        }
+        if (!Float.isFinite(value)) return def;
+        if (key.startsWith("scale")) return Math.max(0.05f, Math.min(8.0f, value));
+        if (key.startsWith("rot")) return Math.max(-3600.0f, Math.min(3600.0f, value));
+        if ("lodDistance".equals(key)) return Math.max(0.0f, Math.min(512.0f, value));
+        return Math.max(-128.0f, Math.min(128.0f, value));
     }
 }
