@@ -149,7 +149,6 @@ public final class BackgroundScreen extends Screen {
         int leftWidth = Math.max(80, Math.min(220, (usableWidth - 12) / 2));
         leftWidth = Math.min(leftWidth, usableWidth - 92);
         int rightX = 18 + leftWidth + 12;
-        context.drawTextWithShadow(textRenderer, Text.literal("BACKGROUND SETTINGS"), 18, 24, 0xFFFFFFFF);
         context.drawTextWithShadow(textRenderer, Text.literal("PLAYLIST"), 18, 64, 0xFFB5EEFF);
         context.drawTextWithShadow(textRenderer, Text.literal(showingVideos ? "VIDEO LIBRARY" : "IMAGE LIBRARY"),
                 rightX, 64, 0xFFB5EEFF);
