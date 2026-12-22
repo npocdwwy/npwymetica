@@ -23,6 +23,7 @@ public class CosmeticManager {
 
     private final Map<String, Cosmetic> available = new LinkedHashMap<>();
     private final Map<String, EquippedCosmetic> equipped = new LinkedHashMap<>();
+    private String previewCosmeticId;
 
     private final Path dataDir;
     private final Path cosmeticsDir;
@@ -112,6 +113,13 @@ public class CosmeticManager {
     }
 
     public Path getCosmeticsDir() { return cosmeticsDir; }
+
+    /** Cosmetic rendered only while drawing the GUI preview player. */
+    public void setPreviewCosmetic(String id) { previewCosmeticId = id; }
+
+    public Cosmetic getPreviewCosmetic() {
+        return previewCosmeticId == null ? null : available.get(previewCosmeticId);
+    }
 
     public List<Cosmetic> getAllCosmetics() {
         return new ArrayList<>(available.values());
