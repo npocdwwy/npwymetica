@@ -29,12 +29,13 @@ public final class EmoteScreen extends Screen {
 
     @Override
     protected void init() {
-        int panelWidth = Math.min(300, Math.max(190, width / 3));
+        int panelWidth = Math.min(300, Math.max(120, width / 3));
         int left = 18;
-        int right = width - panelWidth - 28;
-        int listWidth = Math.max(160, right - left);
+        int right = width - panelWidth - 18;
+        int listWidth = Math.max(80, right - left - 10);
+        boolean narrow = width < 480;
         listTop = 52;
-        listBottom = height - 64;
+        listBottom = height - (narrow ? 88 : 64);
 
         List<EmoteLibrary.Emote> emotes = new ArrayList<>(EmoteLibrary.all());
         emotes.addAll(EmoteAssetManager.all());
@@ -73,14 +74,25 @@ public final class EmoteScreen extends Screen {
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Background"), button -> {
             if (client != null) client.setScreen(new BackgroundScreen(this));
         }).dimensions(102, footerY, 90, 20).build());
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Reload"), button -> {
-            EmoteAssetManager.reload();
-            if (client != null) client.setScreen(new EmoteScreen(parent));
-        }).dimensions(width - 96, footerY, 78, 20).build());
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Play on me"), button -> playSelected())
-                .dimensions(width / 2 - 48, footerY, 96, 20).build());
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Stop"), button -> stopPlayerEmote())
-                .dimensions(width / 2 + 54, footerY, 52, 20).build());
+        if (narrow) {
+            this.addDrawableChild(ButtonWidget.builder(Text.literal("Reload"), button -> {
+                EmoteAssetManager.reload();
+                if (client != null) client.setScreen(new EmoteScreen(parent));
+            }).dimensions(width - 82, footerY, 64, 20).build());
+            this.addDrawableChild(ButtonWidget.builder(Text.literal("Play on me"), button -> playSelected())
+                    .dimensions(width / 2 - 78, height - 52, 96, 20).build());
+            this.addDrawableChild(ButtonWidget.builder(Text.literal("Stop"), button -> stopPlayerEmote())
+                    .dimensions(width / 2 + 24, height - 52, 52, 20).build());
+        } else {
+            this.addDrawableChild(ButtonWidget.builder(Text.literal("Reload"), button -> {
+                EmoteAssetManager.reload();
+                if (client != null) client.setScreen(new EmoteScreen(parent));
+            }).dimensions(width - 96, footerY, 78, 20).build());
+            this.addDrawableChild(ButtonWidget.builder(Text.literal("Play on me"), button -> playSelected())
+                    .dimensions(width / 2 - 48, footerY, 96, 20).build());
+            this.addDrawableChild(ButtonWidget.builder(Text.literal("Stop"), button -> stopPlayerEmote())
+                    .dimensions(width / 2 + 54, footerY, 52, 20).build());
+        }
     }
 
     private void playSelected() {
@@ -112,7 +124,7 @@ public final class EmoteScreen extends Screen {
         super.render(context, mouseX, mouseY, delta);
         context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 16, 0xFFFFFF);
 
-        int panelWidth = Math.min(300, Math.max(190, width / 3));
+        int panelWidth = Math.min(300, Math.max(120, width / 3));
         int panelX = width - panelWidth - 18;
         int panelY = 48;
         int panelHeight = height - 104;
@@ -152,7 +164,7 @@ public final class EmoteScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        if (mouseX > width - Math.min(300, Math.max(190, width / 3)) - 28
+        if (mouseX > width - Math.min(300, Math.max(120, width / 3)) - 18
                 || mouseY < listTop || mouseY > listBottom || maxScroll <= 0) return false;
         int next = (int) Math.max(0, Math.min(maxScroll, scrollOffset - verticalAmount * 30));
         if (next != scrollOffset) {
