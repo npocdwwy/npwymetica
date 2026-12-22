@@ -25,6 +25,7 @@ public class CosmeticManager {
     private final Map<String, Path> sourceFiles = new LinkedHashMap<>();
     private final Map<String, EquippedCosmetic> equipped = new LinkedHashMap<>();
     private String previewCosmeticId;
+    private boolean guiPreviewRendering;
 
     private final Path dataDir;
     private final Path cosmeticsDir;
@@ -125,6 +126,11 @@ public class CosmeticManager {
     public Cosmetic getPreviewCosmetic() {
         return previewCosmeticId == null ? null : available.get(previewCosmeticId);
     }
+
+    /** True only while a GUI entity preview is being drawn. */
+    public boolean isGuiPreviewRendering() { return guiPreviewRendering; }
+
+    public void setGuiPreviewRendering(boolean rendering) { guiPreviewRendering = rendering; }
 
     public List<Cosmetic> getAllCosmetics() {
         return new ArrayList<>(available.values());
