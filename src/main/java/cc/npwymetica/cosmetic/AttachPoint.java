@@ -1,8 +1,8 @@
 package cc.npwymetica.cosmetic;
 
 /**
- * Player-model attachment locations. Several detailed cosmetic locations share
- * the nearest vanilla player-model bone; transforms can fine-tune the placement.
+ * Player-model attachment locations. Detailed cosmetic locations use the
+ * nearest vanilla player-model bone; the model transform handles final fitting.
  */
 public enum AttachPoint {
     HEAD,
@@ -20,7 +20,8 @@ public enum AttachPoint {
     RIGHT_LEG,
     LEFT_FOOT,
     RIGHT_FOOT,
-    CAPE;
+    CAPE,
+    ELYTRA;
 
     public static AttachPoint fromString(String value) {
         if (value == null || value.isBlank()) return HEAD;
@@ -33,6 +34,8 @@ public enum AttachPoint {
             case "HAND" -> RIGHT_HAND;
             case "TORSO", "CHEST" -> BODY;
             case "SPINE" -> BACK;
+            case "CUSTOM_CAPE", "CLOAK" -> CAPE;
+            case "CUSTOM_ELYTRA", "ELYTRA_WINGS" -> ELYTRA;
             default -> {
                 try {
                     yield AttachPoint.valueOf(normalized);
