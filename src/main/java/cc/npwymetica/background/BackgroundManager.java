@@ -321,13 +321,20 @@ public final class BackgroundManager {
     }
 
     private BufferedImage fitImage(BufferedImage source, int targetWidth, int targetHeight) {
+        // Fit the entire source inside the screen bounds. Using the larger scale
+        // factor crops the image heavily on screens with a different aspect ratio.
+        // Contain keeps the complete image visible and centers it on a dark canvas.
         BufferedImage target = new BufferedImage(targetWidth, targetHeight, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = target.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
         g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-        double scale = Math.max((double) targetWidth / source.getWidth(), (double) targetHeight / source.getHeight());
-        int scaledWidth = (int) Math.ceil(source.getWidth() * scale);
-        int scaledHeight = (int) Math.ceil(source.getHeight() * scale);
+        g.setColor(java.awt.Color.BLACK);
+        g.fillRect(0, 0, targetWidth, targetHeight);
+
+        double scale = Math.min((double) targetWidth / source.getWidth(),
+                (double) targetHeight / source.getHeight());
+        int scaledWidth = Math.max(1, (int) Math.round(source.getWidth() * scale));
+        int scaledHeight = Math.max(1, (int) Math.round(source.getHeight() * scale));
         int x = (targetWidth - scaledWidth) / 2;
         int y = (targetHeight - scaledHeight) / 2;
         g.drawImage(source, x, y, scaledWidth, scaledHeight, null);
