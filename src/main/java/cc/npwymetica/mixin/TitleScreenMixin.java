@@ -1,6 +1,5 @@
 package cc.npwymetica.mixin;
 
-import cc.npwymetica.background.BackgroundManager;
 import cc.npwymetica.emote.EmoteManager;
 import cc.npwymetica.gui.CosmeticsScreen;
 import cc.npwymetica.gui.EmoteScreen;
