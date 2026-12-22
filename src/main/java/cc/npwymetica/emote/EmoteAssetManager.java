@@ -13,7 +13,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -23,7 +22,7 @@ import java.util.WeakHashMap;
 
 /** Loads Blockbench animation rigs that pose the vanilla player skeleton. */
 public final class EmoteAssetManager {
-    private record Asset(String name, Cosmetic model, AnimClip clip) {}
+    private record Asset(String name, Cosmetic model, AnimClip clip, Map<String, String> boneTargets) {}
     private static final Map<String, Asset> ASSETS = new ConcurrentHashMap<>();
     private record BasePose(float x, float y, float z, float scaleX, float scaleY, float scaleZ) {}
     private static final Map<ModelPart, BasePose> BASE_POSES =
@@ -78,6 +77,16 @@ public final class EmoteAssetManager {
         }
         String base = path.getFileName().toString().replaceFirst("(?i)\\.bbmodel$", "");
         String safeBase = base.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "_");
+        Map<String, String> boneTargets = new java.util.HashMap<>();
+        if (model.bones != null) {
+            for (ModelBone bone : model.bones) {
+                if (bone.uuid != null && bone.name != null) {
+                    String target = normalizeBone(bone.name);
+                    if (!target.isEmpty()) boneTargets.put(bone.uuid, target);
+                }
+            }
+        }
+        Map<String, String> cachedTargets = Map.copyOf(boneTargets);
         for (AnimClip clip : model.animations) {
             if (clip == null || clip.name == null || clip.name.isBlank()) continue;
             String safeClip = clip.name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "_");
@@ -89,7 +98,7 @@ public final class EmoteAssetManager {
             int maxStemLength = 57 - stableSuffix.length() - 1;
             if (stem.length() > maxStemLength) stem = stem.substring(0, maxStemLength);
             String id = "custom_" + stem + "_" + stableSuffix;
-            ASSETS.putIfAbsent(id, new Asset(model.getDisplayName() + " / " + clip.name, model, clip));
+            ASSETS.putIfAbsent(id, new Asset(model.getDisplayName() + " / " + clip.name, model, clip, cachedTargets));
         }
     }
 
@@ -108,15 +117,12 @@ public final class EmoteAssetManager {
         Asset asset = ASSETS.get(id);
         if (asset == null) return false;
         Map<String, AnimClip.Sample> samples = asset.clip().sampleAll(timeSeconds);
-        Map<String, String> boneNames = new HashMap<>();
-        if (asset.model().bones != null) {
-            for (ModelBone bone : asset.model().bones) {
-                if (bone.uuid != null && bone.name != null) boneNames.put(bone.uuid, bone.name);
-            }
-        }
+        boolean applied = false;
         for (var entry : samples.entrySet()) {
-            String target = boneNames.getOrDefault(entry.getKey(), entry.getKey());
-            ModelPart part = playerParts.get(normalizeBone(target));
+            String target = asset.boneTargets().get(entry.getKey());
+            if (target == null) target = normalizeBone(entry.getKey());
+            if (target.isEmpty()) continue;
+            ModelPart part = playerParts.get(target);
             if (part == null) continue;
             AnimClip.Sample sample = entry.getValue();
             BasePose base = basePose(part);
@@ -130,11 +136,9 @@ public final class EmoteAssetManager {
             part.xScale = base.scaleX() * sample.scale[0];
             part.yScale = base.scaleY() * sample.scale[1];
             part.zScale = base.scaleZ() * sample.scale[2];
+            applied = true;
         }
-        return samples.keySet().stream().anyMatch(key -> {
-            String target = boneNames.getOrDefault(key, key);
-            return !normalizeBone(target).isEmpty() && playerParts.containsKey(normalizeBone(target));
-        });
+        return applied;
     }
 
     private static String normalizeBone(String name) {
