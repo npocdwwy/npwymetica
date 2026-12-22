@@ -511,3 +511,27 @@ Example Blockbench metadata:
 
 The custom Elytra model is a cosmetic overlay attached to the player model.
 It does not replace Minecraft's vanilla Elytra flight physics or grant flight.
+
+
+## Custom Blockbench Emotes
+
+Emote data is stored separately from cosmetics:
+
+```text
+.minecraft/npwymetica/
+├── cosmetics/                 # Cosmetic models
+└── emotes/
+    ├── models/                # One .bbmodel per emote rig
+    ├── animations/            # Reserved for future standalone animation files
+    └── textures/              # Optional textures used by emote projects
+```
+
+1. Create a **Generic Model** project in Blockbench.
+2. Add groups/bones named `head`, `body`, `left_arm`, `right_arm`, `left_leg`, and/or `right_leg`. Underscores and camelCase are both accepted.
+3. Create one or more animation clips and keyframe their **rotation**, **position**, or **scale** channels.
+4. Save the project as a `.bbmodel` file in `.minecraft/npwymetica/emotes/models/`.
+5. Open the Emotes menu with **G** and press **Reload custom emotes**.
+
+Each animation clip appears as a separate entry. Its network ID is generated from the file name and clip name. The server relays that ID to other Npwymetica clients.
+
+**Important limitations:** this first implementation uses the Blockbench groups as an animation rig for the existing Minecraft player model. It does not render the model's cubes as a separate 3D character or prop. Only groups mapped to the six player body parts above affect the pose. Every player who should see a custom emote must have the same `.bbmodel` installed locally; custom emote files are not transferred over LAN yet. Built-in emotes continue to work without custom files.
