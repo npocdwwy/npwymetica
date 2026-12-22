@@ -5,31 +5,31 @@ import cc.npwymetica.emote.EmoteAssetManager;
 import java.util.Map;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
-import net.minecraft.client.render.entity.state.BipedEntityRenderState;
+import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * BipedEntityModel owns the six shared player body-part fields.
- * PlayerEntityModel inherits them, so shadowing them on PlayerEntityModel
- * fails at runtime because Mixin only resolves shadows on the target class.
- */
-@Mixin(BipedEntityModel.class)
+@Mixin(PlayerEntityModel.class)
 public abstract class PlayerEntityModelMixin {
-    @Shadow public ModelPart head;
-    @Shadow public ModelPart body;
-    @Shadow public ModelPart leftArm;
-    @Shadow public ModelPart rightArm;
-    @Shadow public ModelPart leftLeg;
-    @Shadow public ModelPart rightLeg;
-
     @Inject(method = "setAngles", at = @At("TAIL"))
-    private void npwymetica$applyEmote(BipedEntityRenderState state, CallbackInfo ci) {
+    private void npwymetica$applyEmote(PlayerEntityRenderState state, CallbackInfo ci) {
         EmoteManager.ActiveEmote active = EmoteManager.get(state.id);
         if (active == null) return;
+
+        // These parts are public fields inherited from BipedEntityModel.
+        // Access them through the parent type instead of @Shadow: Mixin
+        // cannot resolve inherited fields as shadows on PlayerEntityModel.
+        BipedEntityModel<?> model = (BipedEntityModel<?>)(Object)this;
+        ModelPart head = model.head;
+        ModelPart body = model.body;
+        ModelPart leftArm = model.leftArm;
+        ModelPart rightArm = model.rightArm;
+        ModelPart leftLeg = model.leftLeg;
+        ModelPart rightLeg = model.rightLeg;
+
         float t = active.elapsedSeconds();
         if (EmoteAssetManager.apply(active.id(), t, Map.of(
                 "head", head, "body", body,
