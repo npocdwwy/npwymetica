@@ -41,7 +41,9 @@ public class Npwymetica implements ModInitializer {
             ServerPlayerEntity sender = context.player();
             if (payload.entityId() != sender.getId()) return;
             String emoteId = payload.emoteId();
-            if (!"stop".equals(emoteId) && !EmoteLibrary.isValid(emoteId)) return;
+            if (emoteId == null || emoteId.length() > 64) return;
+            if (!"stop".equals(emoteId) && !EmoteLibrary.isValid(emoteId)
+                    && !emoteId.matches("custom_[a-z0-9_-]{1,57}")) return;
             EmotePayload update = new EmotePayload(sender.getId(), emoteId);
             for (ServerPlayerEntity viewer : PlayerLookup.tracking(sender)) ServerPlayNetworking.send(viewer, update);
             ServerPlayNetworking.send(sender, update);
