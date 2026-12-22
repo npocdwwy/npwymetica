@@ -53,13 +53,11 @@ public abstract class TitleScreenMixin {
                         MinecraftClient.getInstance().setScreen(new EmoteScreen(parent)))
                         .dimensions(panelX + 6, buttonY + 23, panelWidth - 12, 20).build());
             }
-        } else {
-            // Keep compact-screen shortcuts away from the centered Minecraft logo.
-            // A narrow vertical rail on the left also avoids the vanilla menu buttons.
+        } else if (((ScreenAccessor)(Object)this).npwymetica$getHeight() >= 360) {
+            // On narrow screens put shortcuts below the vanilla menu group.
             int buttonWidth = 64;
-            int gap = 4;
             int startX = 8;
-            int startY = Math.max(24, ((ScreenAccessor)(Object)this).npwymetica$getHeight() / 2 - 34);
+            int startY = ((ScreenAccessor)(Object)this).npwymetica$getHeight() - 76;
             ((ScreenAccessor)(Object)this).npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button ->
                     MinecraftClient.getInstance().setScreen(new MusicScreen(parent)))
                     .dimensions(startX, startY, buttonWidth, 20).build());
