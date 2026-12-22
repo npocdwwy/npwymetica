@@ -158,8 +158,9 @@ public final class BackgroundManager {
         if (texture == null) {
             if (imageDirectory == null) ensurePaths();
             if (!images.isEmpty()) {
-                imageIndex = Math.max(0, imageIndex);
+                imageIndex = imageIndex < 0 ? 0 : imageIndex;
                 loadImage(images.get(imageIndex));
+                nextImageAt = System.currentTimeMillis() + imageIntervalMs;
             }
         }
         if (useVideo() && decodedFrame.get() != null && frameVersion != uploadedFrameVersion) {
@@ -287,6 +288,8 @@ public final class BackgroundManager {
     private synchronized void stopVideo() {
         videoGeneration++;
         videoRunning.set(false);
+        decodedFrame.set(null);
+        uploadedFrameVersion = -1;
         if (videoThread != null) {
             videoThread.interrupt();
             videoThread = null;
