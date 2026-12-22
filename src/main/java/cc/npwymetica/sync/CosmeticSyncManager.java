@@ -28,6 +28,10 @@ import java.util.zip.ZipOutputStream;
 public final class CosmeticSyncManager {
     private static final int CHUNK_SIZE = 12000;
     private static final int CHUNKS_PER_TICK = 8;
+    private static final int MAX_QUEUED_CHUNKS = 512;
+    private static final int MAX_QUEUED_BYTES = 4 * 1024 * 1024;
+    private static int queuedBytes;
+    private static final Set<String> QUEUED_OR_SENT = new HashSet<>();
     private static final Queue<CosmeticModelChunkPayload> OUTGOING = new ArrayDeque<>();
     private static int queuedTotal;
     private static int queuedSent;
@@ -54,7 +58,7 @@ public final class CosmeticSyncManager {
     public static void setSharingEnabled(boolean enabled) {
         sharingEnabled = enabled;
         SENT_MODELS.clear();
-        OUTGOING.clear(); queuedTotal = 0; queuedSent = 0; transferStatus = "";
+        OUTGOING.clear(); queuedTotal = 0; queuedSent = 0; queuedBytes = 0; QUEUED_OR_SENT.clear(); transferStatus = "";
         lastState = null;
         try {
             Path file = ModDataPaths.getDataDir().resolve("sharing.json");
@@ -109,12 +113,14 @@ public final class CosmeticSyncManager {
             Path source = manager.getSourceFile(cosmetic.id);
             if (source == null || !Files.isRegularFile(source)) continue;
             try {
-                String fingerprint = cosmetic.id + ":" + Files.size(source) + ":" + Files.getLastModifiedTime(source).toMillis();
-                if (force || !SENT_MODELS.contains(fingerprint)) {
-                    byte[] bundle = createBundle(source);
+                byte[] bundle = createBundle(source);
+                String fingerprint = cosmetic.id + ":" + sha256(bundle);
+                if ((force || !SENT_MODELS.contains(fingerprint)) && !QUEUED_OR_SENT.contains(fingerprint)) {
                     if (bundle.length <= MAX_BUNDLE_BYTES) {
-                        sendBundle(client.player.getId(), RemoteCosmeticManager.remoteId(client.player.getId(), cosmetic.id), bundle);
-                        SENT_MODELS.add(fingerprint);
+                        if (sendBundle(client.player.getId(), RemoteCosmeticManager.remoteId(client.player.getId(), cosmetic.id), bundle)) {
+                            SENT_MODELS.add(fingerprint);
+                            QUEUED_OR_SENT.add(fingerprint);
+                        }
                     }
                 }
             } catch (Exception e) {
@@ -156,10 +162,15 @@ public final class CosmeticSyncManager {
         return array.toString();
     }
 
-    private static void sendBundle(int entityId, String transferId, byte[] bundle) {
+    private static boolean sendBundle(int entityId, String transferId, byte[] bundle) {
         String encoded = Base64.getEncoder().encodeToString(bundle);
         int count = (encoded.length() + CHUNK_SIZE - 1) / CHUNK_SIZE;
         String checksum = sha256(bundle);
+        if (count > MAX_QUEUED_CHUNKS || OUTGOING.size() + count > MAX_QUEUED_CHUNKS
+                || queuedBytes + bundle.length > MAX_QUEUED_BYTES) {
+            transferStatus = "Transfer queue full";
+            return false;
+        }
         for (int i = 0; i < count; i++) {
             int start = i * CHUNK_SIZE;
             int end = Math.min(encoded.length(), start + CHUNK_SIZE);
@@ -167,13 +178,15 @@ public final class CosmeticSyncManager {
                     bundle.length, checksum, encoded.substring(start, end)));
             queuedTotal++;
         }
+        queuedBytes += bundle.length;
         transferStatus = "Queued model transfer";
+        return true;
     }
 
     private static void pumpOutgoing() {
         var client = net.minecraft.client.MinecraftClient.getInstance();
         if (client.player == null || !ClientPlayNetworking.canSend(CosmeticModelChunkPayload.ID)) {
-            OUTGOING.clear(); queuedTotal = 0; queuedSent = 0; transferStatus = "";
+            OUTGOING.clear(); queuedTotal = 0; queuedSent = 0; queuedBytes = 0; transferStatus = "";
             return;
         }
         int sent = 0;
@@ -186,6 +199,7 @@ public final class CosmeticSyncManager {
             if (queuedTotal > 0) transferStatus = "Models sent (" + queuedSent + " chunks)";
             queuedTotal = 0;
             queuedSent = 0;
+            queuedBytes = 0;
         } else {
             transferStatus = "Sending models " + queuedSent + "/" + queuedTotal;
         }
