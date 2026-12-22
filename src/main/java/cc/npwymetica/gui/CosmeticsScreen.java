@@ -49,7 +49,7 @@ public class CosmeticsScreen extends Screen {
         // Keep the live 3D player preview visible at every GUI scale.
         // Compact layouts reserve a narrow right-hand preview rail.
         showPreview = true;
-        compactLayout = this.width < 620;
+        compactLayout = this.width < 800;
         rowHeight = compactLayout ? 60 : 66;
         listWidth = Math.max(120, this.width - (compactLayout ? 152 : 310));
 
