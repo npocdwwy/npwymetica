@@ -21,7 +21,9 @@ public final class EmoteScreen extends Screen {
         int buttonWidth = Math.min(220, this.width - 32);
         int x = (this.width - buttonWidth) / 2;
         int y = Math.max(32, this.height / 2 - 110);
-        for (EmoteLibrary.Emote emote : EmoteLibrary.all().stream().limit(12).toList()) {
+        java.util.List<EmoteLibrary.Emote> emotes = new java.util.ArrayList<>(EmoteLibrary.all());
+        emotes.addAll(EmoteAssetManager.all());
+        for (EmoteLibrary.Emote emote : emotes.stream().limit(12).toList()) {
             this.addDrawableChild(ButtonWidget.builder(
                     Text.literal(emote.name() + "  ·  " + emote.description()), button -> {
                         if (client != null && client.player != null) {
