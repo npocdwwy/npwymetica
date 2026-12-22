@@ -1,9 +1,6 @@
 package cc.npwymetica.cosmetic;
 
-/**
- * User-facing cosmetic categories. These values are also used by model metadata
- * in JSON and the Blockbench "npwymetica" object.
- */
+/** User-facing cosmetic categories used by JSON and Blockbench metadata. */
 public enum CosmeticType {
     HAT,
     HELMET,
@@ -12,7 +9,9 @@ public enum CosmeticType {
     SHOULDER,
     BACK,
     WINGS,
+    ELYTRA,
     CAPE,
+    ANIMATED_CAPE,
     CHEST,
     SHIRT,
     WAIST,
@@ -34,6 +33,9 @@ public enum CosmeticType {
             case "BELT" -> WAIST;
             case "GLOVES", "BRACELET", "RING" -> HAND;
             case "BACKPACK", "BACKPACKS" -> BACK;
+            case "CUSTOM_ELYTRA", "ELYTRA_WINGS" -> ELYTRA;
+            case "CUSTOM_CAPE", "CLOAK" -> CAPE;
+            case "CAPE_ANIMATED", "ANIMATED_CLOAK" -> ANIMATED_CAPE;
             default -> {
                 try {
                     yield CosmeticType.valueOf(normalized);
