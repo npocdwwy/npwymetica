@@ -357,6 +357,8 @@ public final class BlockbenchModelLoader {
         clip.uuid = anim.has("uuid") ? anim.get("uuid").getAsString() : null;
         clip.name = anim.has("name") ? anim.get("name").getAsString() : "unnamed";
         clip.length = anim.has("length") ? anim.get("length").getAsFloat() : 1f;
+        if (!Float.isFinite(clip.length) || clip.length <= 0.0f) return null;
+        clip.length = Math.min(3600.0f, clip.length);
         clip.loop = anim.has("loop") ? anim.get("loop").getAsString() : "loop";
 
         if (!anim.has("animators") || !anim.get("animators").isJsonObject()) {
@@ -386,6 +388,7 @@ public final class BlockbenchModelLoader {
 
                 AnimChannel channel = channels.computeIfAbsent(type, AnimChannel::new);
                 float time = kf.has("time") ? kf.get("time").getAsFloat() : 0f;
+                if (!Float.isFinite(time) || time < 0.0f || time > 3600.0f) continue;
                 String interp = kf.has("interpolation") ? kf.get("interpolation").getAsString() : "linear";
 
                 // data points: usually { "x": "...", "y": "...", "z": "..." } or array
@@ -419,11 +422,13 @@ public final class BlockbenchModelLoader {
         JsonElement el = dp.get(key);
         if (el.isJsonPrimitive()) {
             try {
-                return el.getAsFloat();
+                float value = el.getAsFloat();
+                return Float.isFinite(value) ? Math.max(-4096.0f, Math.min(4096.0f, value)) : 0f;
             } catch (Exception e) {
                 String s = el.getAsString().trim();
                 try {
-                    return Float.parseFloat(s);
+                    float value = Float.parseFloat(s);
+                    return Float.isFinite(value) ? Math.max(-4096.0f, Math.min(4096.0f, value)) : 0f;
                 } catch (NumberFormatException ignored) {
                     // Keep 0 at load time; expression stored separately
                     return 0f;
@@ -446,7 +451,7 @@ public final class BlockbenchModelLoader {
                 Float.parseFloat(s);
                 return null;
             } catch (NumberFormatException ignored) {
-                return s.isEmpty() ? null : s;
+                return s.isEmpty() || s.length() > 256 ? null : s;
             }
         }
     }
