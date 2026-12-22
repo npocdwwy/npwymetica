@@ -6,6 +6,7 @@
   "client": [
     "PlayerRendererMixin",
     "PlayerEntityModelMixin",
+    "ScreenAccessor",
     "TitleScreenMixin"
   ],
   "injectors": {
