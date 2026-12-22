@@ -106,16 +106,19 @@ public abstract class TitleScreenMixin {
         context.drawCenteredTextWithShadow(client.textRenderer,
                 Text.literal("NPW YMETICA"), panelX + panelWidth / 2, panelY + 8, 0xFFB5EEFF);
 
-        int previewBottom = panelBottom - 76;
+        // Reserve separate vertical bands for the model, profile labels and
+        // shortcut buttons. The old previewBottom left the labels underneath
+        // the three vertically stacked buttons on compact GUI scales.
+        int previewBottom = panelBottom - 108;
         PlayerPreview.drawTitleScreen(context, panelX + 5, panelY + 26,
                 panelX + panelWidth - 5, previewBottom,
                 Math.min(118, Math.max(72, (previewBottom - panelY - 26) / 2)), delta);
 
         context.drawCenteredTextWithShadow(client.textRenderer,
                 Text.literal(client.getSession().getUsername()),
-                panelX + panelWidth / 2, panelBottom - 69, 0xFFFFFFFF);
+                panelX + panelWidth / 2, panelBottom - 96, 0xFFFFFFFF);
         context.drawCenteredTextWithShadow(client.textRenderer,
                 Text.literal("Emote: " + EmoteManager.getTitleScreenEmote()),
-                panelX + panelWidth / 2, panelBottom - 57, 0xFF9AA6B8);
+                panelX + panelWidth / 2, panelBottom - 82, 0xFF9AA6B8);
     }
 }
