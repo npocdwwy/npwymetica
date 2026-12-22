@@ -515,6 +515,17 @@ It does not replace Minecraft's vanilla Elytra flight physics or grant flight.
 
 ## Custom Blockbench Emotes
 
+**Test asset:** [`example_emotes/test_wave.bbmodel`](example_emotes/test_wave.bbmodel) is a minimal looping right-arm wave animation for validating custom emote loading and bone mapping.
+
+To test it:
+1. Launch the game once with Npwymetica installed so the data folders are created.
+2. Copy `example_emotes/test_wave.bbmodel` into `.minecraft/npwymetica/emotes/models/`.
+3. Open the Emotes menu with **G** and press **Reload custom emotes**.
+4. Select **Npwymetica Test Wave / Wave Test**. The right arm should stay raised and swing side to side.
+5. For LAN testing, copy the same file to every player's `npwymetica/emotes/models/` folder. Custom emote model files are not transferred by the current sync protocol.
+
+
+
 Emote data is stored separately from cosmetics:
 
 ```text
