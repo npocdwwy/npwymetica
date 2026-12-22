@@ -39,10 +39,10 @@ public abstract class TitleScreenMixin {
             ((ScreenAccessor)(Object)this).npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button ->
                     MinecraftClient.getInstance().setScreen(new MusicScreen(parent)))
                     .dimensions(panelX + 6, buttonY, buttonWidth, 20).build());
-            addDrawableChild(ButtonWidget.builder(Text.literal("Style"), button ->
+            ((ScreenAccessor)(Object)this).npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Style"), button ->
                     MinecraftClient.getInstance().setScreen(new CosmeticsScreen()))
                     .dimensions(panelX + 6 + buttonWidth + gap, buttonY, buttonWidth, 20).build());
-            addDrawableChild(ButtonWidget.builder(Text.literal("Emotes"), button ->
+            ((ScreenAccessor)(Object)this).npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Emotes"), button ->
                     MinecraftClient.getInstance().setScreen(new EmoteScreen(parent)))
                     .dimensions(panelX + 6, buttonY + 23, panelWidth - 12, 20).build());
         } else {
@@ -50,13 +50,13 @@ public abstract class TitleScreenMixin {
             int gap = 4;
             int totalWidth = buttonWidth * 3 + gap * 2;
             int startX = Math.max(4, width - totalWidth - 8);
-            addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button ->
+            ((ScreenAccessor)(Object)this).npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button ->
                     MinecraftClient.getInstance().setScreen(new MusicScreen(parent)))
                     .dimensions(startX, 8, buttonWidth, 20).build());
-            addDrawableChild(ButtonWidget.builder(Text.literal("Style"), button ->
+            ((ScreenAccessor)(Object)this).npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Style"), button ->
                     MinecraftClient.getInstance().setScreen(new CosmeticsScreen()))
                     .dimensions(startX + buttonWidth + gap, 8, buttonWidth, 20).build());
-            addDrawableChild(ButtonWidget.builder(Text.literal("Emotes"), button ->
+            ((ScreenAccessor)(Object)this).npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Emotes"), button ->
                     MinecraftClient.getInstance().setScreen(new EmoteScreen(parent)))
                     .dimensions(startX + (buttonWidth + gap) * 2, 8, buttonWidth, 20).build());
         }
