@@ -2,6 +2,7 @@ package cc.npwymetica.gui;
 
 import cc.npwymetica.emote.EmoteLibrary;
 import cc.npwymetica.emote.EmoteManager;
+import cc.npwymetica.emote.EmoteAssetManager;
 import cc.npwymetica.emote.EmotePayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.screen.Screen;
@@ -19,8 +20,8 @@ public final class EmoteScreen extends Screen {
     protected void init() {
         int buttonWidth = Math.min(220, this.width - 32);
         int x = (this.width - buttonWidth) / 2;
-        int y = Math.max(42, this.height / 2 - 88);
-        for (EmoteLibrary.Emote emote : EmoteLibrary.all()) {
+        int y = Math.max(32, this.height / 2 - 110);
+        for (EmoteLibrary.Emote emote : EmoteLibrary.all().stream().limit(12).toList()) {
             this.addDrawableChild(ButtonWidget.builder(
                     Text.literal(emote.name() + "  ·  " + emote.description()), button -> {
                         if (client != null && client.player != null) {
@@ -44,8 +45,12 @@ public final class EmoteScreen extends Screen {
                 client.setScreen(parent);
             }
         }).dimensions(x, y + 2, buttonWidth, 20).build());
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Reload custom emotes"), button -> {
+            EmoteAssetManager.reload();
+            if (client != null) client.setScreen(new EmoteScreen(parent));
+        }).dimensions(x, y + 28, buttonWidth, 20).build());
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Back"), button -> close())
-                .dimensions(x, y + 28, buttonWidth, 20).build());
+                .dimensions(x, y + 52, buttonWidth, 20).build());
     }
 
     @Override
