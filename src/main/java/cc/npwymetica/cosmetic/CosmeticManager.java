@@ -94,7 +94,20 @@ public class CosmeticManager {
     }
 
     private float getFloat(JsonObject obj, String key, float def) {
-        return obj.has(key) ? obj.get(key).getAsFloat() : def;
+        if (!obj.has(key) || !obj.get(key).isJsonPrimitive()
+                || !obj.getAsJsonPrimitive(key).isNumber()) return def;
+        final float value;
+        try {
+            value = obj.get(key).getAsFloat();
+        } catch (RuntimeException ignored) {
+            return def;
+        }
+        if (!Float.isFinite(value)) return def;
+        if (key.startsWith("scale")) return Math.max(0.05f, Math.min(8.0f, value));
+        if (key.startsWith("rot")) return Math.max(-3600.0f, Math.min(3600.0f, value));
+        if ("alpha".equals(key)) return Math.max(0.0f, Math.min(1.0f, value));
+        if ("lodDistance".equals(key)) return Math.max(0.0f, Math.min(512.0f, value));
+        return Math.max(-128.0f, Math.min(128.0f, value));
     }
 
     private boolean getBool(JsonObject obj, String key, boolean def) {
@@ -297,10 +310,10 @@ public class CosmeticManager {
                     RenderFlags flags = cos.renderFlags != null ? cos.renderFlags.copy() : new RenderFlags();
                     if (t.has("glow")) flags.glow = t.get("glow").getAsBoolean();
                     if (t.has("cull")) flags.cull = t.get("cull").getAsBoolean();
-                    if (t.has("lodDistance")) flags.lodDistance = t.get("lodDistance").getAsFloat();
+                    if (t.has("lodDistance")) flags.lodDistance = getFloat(t, "lodDistance", flags.lodDistance);
                     if (t.has("lodSimplify")) flags.lodSimplify = t.get("lodSimplify").getAsBoolean();
                     if (t.has("translucent")) flags.translucent = t.get("translucent").getAsBoolean();
-                    if (t.has("alpha")) flags.alpha = t.get("alpha").getAsFloat();
+                    if (t.has("alpha")) flags.alpha = getFloat(t, "alpha", flags.alpha);
                     if (t.has("hideFirstPerson")) flags.hideFirstPerson = t.get("hideFirstPerson").getAsBoolean();
                     if (t.has("hideWhenInvisible")) flags.hideWhenInvisible = t.get("hideWhenInvisible").getAsBoolean();
                     equipped.put(id, new EquippedCosmetic(cos, transform, anim, flags));
