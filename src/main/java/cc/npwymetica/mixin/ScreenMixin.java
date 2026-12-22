@@ -13,9 +13,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Screen.class)
 public abstract class ScreenMixin {
     /*
-     * TitleScreen renders the panorama directly instead of using the normal
-     * Screen.renderBackground path. Hook the panorama pass so the custom media
-     * is drawn above it but below the title logo, widgets and our character card.
+     * TitleScreen renders the panorama directly, while most other GUI screens
+     * use Screen.renderBackground. Keep both paths so custom media works on
+     * vanilla screens such as Create World and on other mod screens.
      */
     @Inject(method = "renderPanoramaBackground", at = @At("TAIL"))
     private void npwymetica$renderTitleScreenBackground(DrawContext context, float deltaTicks,
@@ -28,4 +28,20 @@ public abstract class ScreenMixin {
                     client.getWindow().getScaledWidth(), client.getWindow().getScaledHeight());
         }
     }
+    @Inject(method = "renderBackground", at = @At("TAIL"))
+    private void npwymetica$renderBackgroundOnGuiScreens(DrawContext context, int mouseX, int mouseY,
+                                                           float deltaTicks, CallbackInfo ci) {
+        // These screens already draw the shared background themselves.
+        if ((Object) this instanceof TitleScreen
+                || (Object) this instanceof cc.npwymetica.gui.CosmeticsScreen
+                || (Object) this instanceof cc.npwymetica.gui.EmoteScreen
+                || (Object) this instanceof cc.npwymetica.gui.BackgroundScreen) return;
+
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client != null && client.currentScreen == (Object) this) {
+            BackgroundManager.getInstance().draw(context,
+                    client.getWindow().getScaledWidth(), client.getWindow().getScaledHeight());
+        }
+    }
+
 }
