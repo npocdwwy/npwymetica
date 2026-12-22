@@ -14,6 +14,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
+import java.util.ArrayDeque;
+import java.util.Queue;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -22,6 +27,11 @@ import java.util.zip.ZipOutputStream;
 
 public final class CosmeticSyncManager {
     private static final int CHUNK_SIZE = 12000;
+    private static final int CHUNKS_PER_TICK = 8;
+    private static final Queue<CosmeticModelChunkPayload> OUTGOING = new ArrayDeque<>();
+    private static int queuedTotal;
+    private static int queuedSent;
+    private static String transferStatus = "";
     private static final int MAX_BUNDLE_BYTES = 2 * 1024 * 1024;
     private static final Set<String> SENT_MODELS = new HashSet<>();
     private static String lastState;
@@ -44,6 +54,7 @@ public final class CosmeticSyncManager {
     public static void setSharingEnabled(boolean enabled) {
         sharingEnabled = enabled;
         SENT_MODELS.clear();
+        OUTGOING.clear(); queuedTotal = 0; queuedSent = 0; transferStatus = "";
         lastState = null;
         try {
             Path file = ModDataPaths.getDataDir().resolve("sharing.json");
@@ -70,6 +81,7 @@ public final class CosmeticSyncManager {
     }
 
     public static void tick() {
+        pumpOutgoing();
         if (System.currentTimeMillis() - lastCheck < 500) return;
         lastCheck = System.currentTimeMillis();
         syncNow(false);
@@ -145,11 +157,50 @@ public final class CosmeticSyncManager {
     private static void sendBundle(int entityId, String transferId, byte[] bundle) {
         String encoded = Base64.getEncoder().encodeToString(bundle);
         int count = (encoded.length() + CHUNK_SIZE - 1) / CHUNK_SIZE;
+        String checksum = sha256(bundle);
         for (int i = 0; i < count; i++) {
             int start = i * CHUNK_SIZE;
             int end = Math.min(encoded.length(), start + CHUNK_SIZE);
-            ClientPlayNetworking.send(new CosmeticModelChunkPayload(entityId, transferId, i, count,
-                    encoded.substring(start, end)));
+            OUTGOING.add(new CosmeticModelChunkPayload(entityId, transferId, i, count,
+                    bundle.length, checksum, encoded.substring(start, end)));
+            queuedTotal++;
+        }
+        transferStatus = "Queued model transfer";
+    }
+
+    private static void pumpOutgoing() {
+        var client = net.minecraft.client.MinecraftClient.getInstance();
+        if (client.player == null || !ClientPlayNetworking.canSend(CosmeticModelChunkPayload.ID)) {
+            OUTGOING.clear(); queuedTotal = 0; queuedSent = 0; transferStatus = "";
+            return;
+        }
+        int sent = 0;
+        while (sent < CHUNKS_PER_TICK && !OUTGOING.isEmpty()) {
+            ClientPlayNetworking.send(OUTGOING.remove());
+            sent++;
+            queuedSent++;
+        }
+        if (OUTGOING.isEmpty()) {
+            if (queuedTotal > 0) transferStatus = "Models sent (" + queuedSent + " chunks)";
+            queuedTotal = 0;
+            queuedSent = 0;
+        } else {
+            transferStatus = "Sending models " + queuedSent + "/" + queuedTotal;
+        }
+    }
+
+    public static String getTransferStatus() { return transferStatus; }
+
+    public static float getTransferProgress() {
+        return queuedTotal <= 0 ? (OUTGOING.isEmpty() ? 1.0f : 0.0f)
+                : Math.min(1.0f, (float) queuedSent / queuedTotal);
+    }
+
+    private static String sha256(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is unavailable", e);
         }
     }
 
