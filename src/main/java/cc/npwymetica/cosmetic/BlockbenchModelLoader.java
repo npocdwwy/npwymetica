@@ -38,10 +38,32 @@ public final class BlockbenchModelLoader {
      * Try to load a cosmetic from a .json or .bbmodel file.
      * Returns null if the file is not a valid model.
      */
+    private static final long MAX_MODEL_FILE_BYTES = 8L * 1024 * 1024;
+    private static final int MAX_CUBES = 2048;
+    private static final int MAX_ANIMATIONS = 64;
+    private static final int MAX_TEXTURES = 16;
+    private static final int MAX_OUTLINER_DEPTH = 64;
+
     public static Cosmetic load(Path path) {
+        try {
+            if (!Files.isRegularFile(path) || Files.size(path) > MAX_MODEL_FILE_BYTES) {
+                Npwymetica.LOGGER.warn("Rejected model outside the 8 MiB file limit: {}", path);
+                return null;
+            }
+        } catch (Exception e) {
+            return null;
+        }
         try (Reader reader = Files.newBufferedReader(path)) {
             JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
             if (root == null) return null;
+            if (root.has("elements") && root.get("elements").isJsonArray()
+                    && root.getAsJsonArray("elements").size() > MAX_CUBES) return null;
+            if (root.has("cubes") && root.get("cubes").isJsonArray()
+                    && root.getAsJsonArray("cubes").size() > MAX_CUBES) return null;
+            if (root.has("animations") && root.get("animations").isJsonArray()
+                    && root.getAsJsonArray("animations").size() > MAX_ANIMATIONS) return null;
+            if (root.has("textures") && root.get("textures").isJsonArray()
+                    && root.getAsJsonArray("textures").size() > MAX_TEXTURES) return null;
 
             // Detect format
             boolean isBbmodel = root.has("meta") || root.has("elements") || root.has("resolution");
@@ -205,6 +227,7 @@ public final class BlockbenchModelLoader {
             JsonObject res = root.getAsJsonObject("resolution");
             texW = res.has("width") ? res.get("width").getAsInt() : 64;
             texH = res.has("height") ? res.get("height").getAsInt() : 64;
+            if (texW < 1 || texH < 1 || texW > 2048 || texH > 2048) return null;
         }
 
         // Texture – prefer PNG next to the model in config (no rebuild)
@@ -258,7 +281,7 @@ public final class BlockbenchModelLoader {
         // Preserve Blockbench outliner groups and associate each cube with its parent bone.
         if (root.has("outliner") && root.get("outliner").isJsonArray()) {
             Map<String, String> elementParents = new HashMap<>();
-            parseOutliner(root.getAsJsonArray("outliner"), null, elementParents, cos.bones);
+            parseOutliner(root.getAsJsonArray("outliner"), null, elementParents, cos.bones, 0);
             for (ModelCube cube : cos.cubes) {
                 if (cube.uuid != null) cube.parentUuid = elementParents.get(cube.uuid);
             }
@@ -291,7 +314,8 @@ public final class BlockbenchModelLoader {
 
     private static void parseOutliner(JsonArray entries, String parentUuid,
                                       Map<String, String> elementParents,
-                                      java.util.List<ModelBone> bones) {
+                                      java.util.List<ModelBone> bones, int depth) {
+        if (depth > MAX_OUTLINER_DEPTH) return;
         for (JsonElement entry : entries) {
             if (entry.isJsonPrimitive()) {
                 elementParents.put(entry.getAsString(), parentUuid);
@@ -322,7 +346,7 @@ public final class BlockbenchModelLoader {
             }
             if (bone.uuid != null) bones.add(bone);
             parseOutliner(group.getAsJsonArray("children"),
-                    bone.uuid != null ? bone.uuid : parentUuid, elementParents, bones);
+                    bone.uuid != null ? bone.uuid : parentUuid, elementParents, bones, depth + 1);
         }
     }
 
@@ -515,11 +539,14 @@ public final class BlockbenchModelLoader {
             int comma = dataUrl.indexOf(',');
             if (comma < 0) return;
             String b64 = dataUrl.substring(comma + 1);
+            if (b64.length() > 8 * 1024 * 1024) return;
             byte[] png = Base64.getDecoder().decode(b64);
+            if (png.length > 6 * 1024 * 1024) return;
             String safeId = id == null ? "cosmetic" : id.replaceAll("[^a-zA-Z0-9_\\-]", "_");
             if (safeId.isBlank() || safeId.equals(".") || safeId.equals("..")) safeId = "cosmetic";
             Path out = modelPath.toAbsolutePath().normalize().getParent().resolve(safeId + ".png").normalize();
-            if (!Files.exists(out)) {
+            if (!Files.exists(out) || Files.size(out) != png.length
+                    || !java.util.Arrays.equals(Files.readAllBytes(out), png)) {
                 Files.write(out, png);
                 Npwymetica.LOGGER.info("Exported embedded texture to {}", out);
             }
