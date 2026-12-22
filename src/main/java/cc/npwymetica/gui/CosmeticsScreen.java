@@ -51,7 +51,7 @@ public class CosmeticsScreen extends Screen {
         showPreview = true;
         compactLayout = this.width < 620;
         rowHeight = compactLayout ? 52 : 52;
-        listWidth = Math.max(120, this.width - (compactLayout ? 132 : 180));
+        listWidth = Math.max(120, this.width - (compactLayout ? 152 : 196));
 
         searchBox = new TextFieldWidget(this.textRenderer, 20, 34,
                 compactLayout ? 140 : 160, 18, Text.literal("Search"));
@@ -104,6 +104,10 @@ public class CosmeticsScreen extends Screen {
             }).dimensions(this.width - 81, 34, 70, 18).build());
             contentTop = 62;
         }
+
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Emotes"), btn -> {
+            if (this.client != null) this.client.setScreen(new EmoteScreen(this));
+        }).dimensions(this.width - 82, 8, 70, 20).build());
 
         int footerY = this.height - 28;
         this.addDrawableChild(ButtonWidget.builder(
@@ -184,8 +188,10 @@ public class CosmeticsScreen extends Screen {
             }).dimensions(335, y + 28, 44, 20).build());
         }
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("View"), btn -> previewId = id)
-                .dimensions(equipped ? 383 : 175, y + 28, 40, 20).build());
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("View"), btn -> {
+            previewId = id;
+            status("Preview: " + label.replace("[E] ", ""));
+        }).dimensions(equipped ? Math.min(383, this.width - 190) : 175, y + 28, 40, 20).build());
     }
 
     private void addCompactRow(String id, String label, boolean equipped, int y) {
@@ -224,7 +230,10 @@ public class CosmeticsScreen extends Screen {
                             status("Clipboard empty");
                         }
                     }
-                    case "View" -> previewId = id;
+                    case "View" -> {
+                        previewId = id;
+                        status("Preview: " + label.replace("[E] ", ""));
+                    }
                 }
             }).dimensions(x, y + 28, buttonWidth, 18).build());
             x += buttonWidth + gap;
