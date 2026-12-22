@@ -33,8 +33,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public final class BackgroundManager {
     private static final BackgroundManager INSTANCE = new BackgroundManager();
-    private static final int TEX_WIDTH = 1280;
-    private static final int TEX_HEIGHT = 720;
+    private static final int MAX_TEXTURE_DIMENSION = 4096;
     private static final long MAX_IMAGE_BYTES = 32L * 1024 * 1024;
     private static final long MAX_VIDEO_BYTES = 512L * 1024 * 1024;
     private static final Identifier TEXTURE_ID = Identifier.of(Npwymetica.MOD_ID, "background/current");
@@ -47,6 +46,9 @@ public final class BackgroundManager {
     private volatile long videoGeneration;
     private Path currentVideo;
     private NativeImageBackedTexture texture;
+    private BufferedImage currentSource;
+    private int textureWidth;
+    private int textureHeight;
     private List<Path> images = List.of();
     private List<Path> videos = List.of();
     private int imageIndex = -1;
@@ -240,21 +242,34 @@ public final class BackgroundManager {
     }
 
     public void draw(DrawContext context, int width, int height) {
-        if (texture == null) {
-            if (imageDirectory == null) ensurePaths();
-            if (!images.isEmpty()) {
-                imageIndex = nextIndex(images.size(), imageIndex, lastImageIndex, imagePlayback, imagePlaylist, selectedImage, images);
-                lastImageIndex = imageIndex;
-                loadImage(images.get(imageIndex));
-                nextImageAt = System.currentTimeMillis() + imageIntervalMs;
-            }
+        if (imageDirectory == null) ensurePaths();
+
+        MinecraftClient client = MinecraftClient.getInstance();
+        int pixelWidth = Math.max(1, client.getWindow().getFramebufferWidth());
+        int pixelHeight = Math.max(1, client.getWindow().getFramebufferHeight());
+        double resolutionScale = Math.min(1.0, (double) MAX_TEXTURE_DIMENSION / Math.max(pixelWidth, pixelHeight));
+        int desiredWidth = Math.max(1, (int) Math.round(pixelWidth * resolutionScale));
+        int desiredHeight = Math.max(1, (int) Math.round(pixelHeight * resolutionScale));
+        boolean sizeChanged = desiredWidth != textureWidth || desiredHeight != textureHeight;
+        if (sizeChanged) {
+            textureWidth = desiredWidth;
+            textureHeight = desiredHeight;
+            BufferedImage source = useVideo() && decodedFrame.get() != null ? decodedFrame.get() : currentSource;
+            if (source != null) uploadFrame(source);
+        }
+
+        if (texture == null && !useVideo() && !images.isEmpty()) {
+            imageIndex = nextIndex(images.size(), imageIndex, lastImageIndex, imagePlayback, imagePlaylist, selectedImage, images);
+            lastImageIndex = imageIndex;
+            loadImage(images.get(imageIndex));
+            nextImageAt = System.currentTimeMillis() + imageIntervalMs;
         }
         if (useVideo() && decodedFrame.get() != null && frameVersion != uploadedFrameVersion) {
             uploadFrame(decodedFrame.get());
             uploadedFrameVersion = frameVersion;
         }
         if (texture == null) return;
-        context.drawTexture(RenderPipelines.GUI_TEXTURED, TEXTURE_ID, 0, 0, 0.0f, 0.0f, width, height, TEX_WIDTH, TEX_HEIGHT);
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, TEXTURE_ID, 0, 0, 0.0f, 0.0f, width, height, textureWidth, textureHeight);
         int alpha = Math.round(darken * 255.0f);
         if (alpha > 0) context.fill(0, 0, width, height, alpha << 24);
     }
@@ -266,7 +281,8 @@ public final class BackgroundManager {
             if (image == null) throw new IOException("Unsupported image format");
             if (image.getWidth() < 1 || image.getHeight() < 1 || image.getWidth() > 8192 || image.getHeight() > 8192
                     || (long) image.getWidth() * image.getHeight() > 33_554_432L) throw new IOException("Image dimensions exceed the safety limit");
-            uploadFrame(fitImage(image));
+            currentSource = image;
+            uploadFrame(image);
             Npwymetica.LOGGER.info("Loaded background image {}", path.getFileName());
         } catch (Exception e) {
             Npwymetica.LOGGER.warn("Could not load background image {}", path, e);
@@ -275,23 +291,38 @@ public final class BackgroundManager {
     }
 
     private BufferedImage fitImage(BufferedImage source) {
-        BufferedImage target = new BufferedImage(TEX_WIDTH, TEX_HEIGHT, BufferedImage.TYPE_INT_ARGB);
+        return fitImage(source, textureWidth, textureHeight);
+    }
+
+    private BufferedImage fitImage(BufferedImage source, int targetWidth, int targetHeight) {
+        BufferedImage target = new BufferedImage(targetWidth, targetHeight, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = target.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        double scale = Math.max((double) TEX_WIDTH / source.getWidth(), (double) TEX_HEIGHT / source.getHeight());
-        int w = (int) Math.ceil(source.getWidth() * scale), h = (int) Math.ceil(source.getHeight() * scale);
-        g.drawImage(source, (TEX_WIDTH - w) / 2, (TEX_HEIGHT - h) / 2, w, h, null);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        double scale = Math.max((double) targetWidth / source.getWidth(), (double) targetHeight / source.getHeight());
+        int scaledWidth = (int) Math.ceil(source.getWidth() * scale);
+        int scaledHeight = (int) Math.ceil(source.getHeight() * scale);
+        int x = (targetWidth - scaledWidth) / 2;
+        int y = (targetHeight - scaledHeight) / 2;
+        g.drawImage(source, x, y, scaledWidth, scaledHeight, null);
         g.dispose();
         return target;
     }
 
     private void uploadFrame(BufferedImage source) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null || source == null) return;
-        BufferedImage scaled = source.getWidth() == TEX_WIDTH && source.getHeight() == TEX_HEIGHT ? source : fitImage(source);
-        NativeImage nativeImage = new NativeImage(TEX_WIDTH, TEX_HEIGHT, false);
-        for (int y = 0; y < TEX_HEIGHT; y++) for (int x = 0; x < TEX_WIDTH; x++) nativeImage.setColorArgb(x, y, scaled.getRGB(x, y));
-        if (texture == null) {
+        if (client == null || source == null || textureWidth < 1 || textureHeight < 1) return;
+        BufferedImage scaled = fitImage(source, textureWidth, textureHeight);
+        NativeImage nativeImage = new NativeImage(textureWidth, textureHeight, false);
+        for (int y = 0; y < textureHeight; y++) {
+            for (int x = 0; x < textureWidth; x++) {
+                nativeImage.setColorArgb(x, y, scaled.getRGB(x, y));
+            }
+        }
+
+        if (texture == null || texture.getImage().getWidth() != textureWidth
+                || texture.getImage().getHeight() != textureHeight) {
+            if (texture != null) client.getTextureManager().destroyTexture(TEXTURE_ID);
             texture = new NativeImageBackedTexture(() -> "Npwymetica background", nativeImage);
             client.getTextureManager().registerTexture(TEXTURE_ID, texture);
         } else {
