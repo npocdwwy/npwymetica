@@ -111,8 +111,13 @@ public final class BackgroundScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        super.renderBackground(context, mouseX, mouseY, delta);
+        backgrounds.draw(context, width, height);
+    }
+
+    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        renderBackground(context, mouseX, mouseY, delta);
         super.render(context, mouseX, mouseY, delta);
         int leftWidth = Math.max(150, width / 3 - 24);
         int rightX = 18 + leftWidth + 18;
