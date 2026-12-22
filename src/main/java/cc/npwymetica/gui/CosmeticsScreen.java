@@ -105,7 +105,7 @@ public class CosmeticsScreen extends Screen {
             contentTop = 62;
         }
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Emotes"), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Music"), btn -> {\n            if (this.client != null) this.client.setScreen(new MusicScreen(this));\n        }).dimensions(this.width - 164, 8, 76, 20).build());\n\n        this.addDrawableChild(ButtonWidget.builder(Text.literal("Emotes"), btn -> {
             if (this.client != null) this.client.setScreen(new EmoteScreen(this));
         }).dimensions(this.width - 82, 8, 70, 20).build());
 
