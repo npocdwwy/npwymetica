@@ -39,9 +39,17 @@ public final class BackgroundScreen extends Screen {
             clearAndInit();
         }).dimensions(18, 8, 112, 20).build());
 
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Open folder"), b -> {
+            try {
+                java.nio.file.Files.createDirectories(backgrounds.getMediaDirectory(showingVideos));
+                net.minecraft.util.Util.getOperatingSystem().open(backgrounds.getMediaDirectory(showingVideos).toFile());
+            } catch (Exception ignored) {
+            }
+        }).dimensions(Math.max(132, width - 190), 8, 92, 20).build());
+
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Done"), b -> {
             if (client != null) client.setScreen(parent);
-        }).dimensions(width - 78, 8, 60, 20).build());
+        }).dimensions(width - 88, 8, 70, 20).build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Images: " + backgrounds.getImagePlayback()), b -> {
             backgrounds.setPlayback(false, nextPlayback(backgrounds.getImagePlayback()));
@@ -150,8 +158,7 @@ public final class BackgroundScreen extends Screen {
                         nameX, 85 + i * rowHeight, 0xFFFFFFFF);
             }
         }
-        context.drawTextWithShadow(textRenderer,
-                Text.literal("Scroll to browse. Select makes a file play by itself; + Playlist adds it to the rotation."),
+        context.drawTextWithShadow(textRenderer, Text.literal("Scroll to browse. Select plays one file; + List adds it to rotation."),
                 18, height - 16, 0xFFAAAAAA);
     }
 
