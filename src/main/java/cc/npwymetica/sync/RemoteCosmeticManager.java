@@ -22,10 +22,15 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 
 public final class RemoteCosmeticManager {
     private static final int MAX_CHUNKS = 256;
-    private static final int MAX_TRANSFER_CHARS = 3_100_000;
+    private static final int MAX_TRANSFER_CHARS = 2_800_000;
+    private static final int MAX_ACTIVE_TRANSFERS = 8;
+    private static final long TRANSFER_TIMEOUT_MS = 30_000L;
     private static final int MAX_BUNDLE_BYTES = 2 * 1024 * 1024;
     private static final Map<Integer, Map<String, Cosmetic>> MODELS = new ConcurrentHashMap<>();
     private static final Map<Integer, List<EquippedCosmetic>> EQUIPPED = new ConcurrentHashMap<>();
@@ -50,15 +55,24 @@ public final class RemoteCosmeticManager {
     }
 
     public static void receiveChunk(CosmeticModelChunkPayload payload) {
-        if (payload.chunkCount() < 1 || payload.chunkCount() > MAX_CHUNKS
+        if (payload.totalBytes() < 1 || payload.totalBytes() > MAX_BUNDLE_BYTES
+                || payload.sha256() == null || !payload.sha256().matches("[a-fA-F0-9]{64}")
+                || payload.chunkCount() < 1 || payload.chunkCount() > MAX_CHUNKS
                 || payload.chunkIndex() < 0 || payload.chunkIndex() >= payload.chunkCount()
                 || payload.data() == null || payload.data().length() > 12000
                 || payload.transferId() == null || payload.transferId().length() > 128
                 || !payload.transferId().matches("remote_" + payload.entityId() + "_[a-zA-Z0-9_-]{1,64}")) return;
         String key = payload.entityId() + ":" + payload.transferId();
+        long now = System.currentTimeMillis();
+        TRANSFERS.entrySet().removeIf(entry -> now - entry.getValue().createdAt > TRANSFER_TIMEOUT_MS);
+        if (!TRANSFERS.containsKey(key) && TRANSFERS.size() >= MAX_ACTIVE_TRANSFERS) return;
         Transfer transfer = TRANSFERS.compute(key, (ignored, current) ->
-                current == null || current.parts.length != payload.chunkCount()
-                        ? new Transfer(payload.chunkCount()) : current);
+                current == null ? new Transfer(payload.chunkCount(), payload.totalBytes(), payload.sha256(), now) : current);
+        if (transfer.parts.length != payload.chunkCount() || transfer.totalBytes != payload.totalBytes()
+                || !transfer.sha256.equalsIgnoreCase(payload.sha256())) {
+            TRANSFERS.remove(key);
+            return;
+        }
         synchronized (transfer) {
             if (transfer.parts[payload.chunkIndex()] == null) {
                 transfer.parts[payload.chunkIndex()] = payload.data();
@@ -74,7 +88,12 @@ public final class RemoteCosmeticManager {
             for (String part : transfer.parts) encoded.append(part);
             try {
                 byte[] bundle = Base64.getDecoder().decode(encoded.toString());
-                if (bundle.length <= MAX_BUNDLE_BYTES) installBundle(payload.entityId(), payload.transferId(), bundle);
+                if (bundle.length == transfer.totalBytes && bundle.length <= MAX_BUNDLE_BYTES
+                        && sha256(bundle).equalsIgnoreCase(transfer.sha256)) {
+                    installBundle(payload.entityId(), payload.transferId(), bundle);
+                } else {
+                    Npwymetica.LOGGER.warn("Rejected cosmetic transfer with invalid size or SHA-256 from entity {}", payload.entityId());
+                }
             } catch (IllegalArgumentException e) {
                 Npwymetica.LOGGER.warn("Rejected invalid cosmetic transfer from entity {}", payload.entityId());
             }
@@ -126,6 +145,14 @@ public final class RemoteCosmeticManager {
             Npwymetica.LOGGER.info("Received shared cosmetic '{}' from entity {}", cosmetic.name, entityId);
         } catch (Exception e) {
             Npwymetica.LOGGER.warn("Could not install shared cosmetic from entity {}", entityId, e);
+        }
+    }
+
+    private static String sha256(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is unavailable", e);
         }
     }
 
@@ -195,7 +222,15 @@ public final class RemoteCosmeticManager {
 
     private static final class Transfer {
         final String[] parts;
+        final int totalBytes;
+        final String sha256;
+        final long createdAt;
         int totalChars;
-        Transfer(int count) { parts = new String[count]; }
+        Transfer(int count, int totalBytes, String sha256, long createdAt) {
+            this.parts = new String[count];
+            this.totalBytes = totalBytes;
+            this.sha256 = sha256;
+            this.createdAt = createdAt;
+        }
     }
 }
