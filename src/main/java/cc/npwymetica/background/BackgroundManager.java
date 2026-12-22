@@ -444,6 +444,11 @@ public final class BackgroundManager {
     public Path getRootDirectory() {
         return MinecraftClient.getInstance().runDirectory.toPath().resolve("npwymetica").resolve("backgrounds");
     }
+
+    public Path getMediaDirectory(boolean video) {
+        if (imageDirectory == null || videoDirectory == null) ensurePaths();
+        return video ? videoDirectory : imageDirectory;
+    }
     public void shutdown() {
         stopVideo();
         MinecraftClient client = MinecraftClient.getInstance();
