@@ -1,5 +1,6 @@
 package cc.npwymetica.gui;
 
+import cc.npwymetica.background.BackgroundManager;
 import cc.npwymetica.cosmetic.Cosmetic;
 import cc.npwymetica.cosmetic.CosmeticManager;
 import cc.npwymetica.cosmetic.CosmeticType;
@@ -279,6 +280,12 @@ public class CosmeticsScreen extends Screen {
     private void status(String msg) {
         statusMsg = msg;
         statusUntil = System.currentTimeMillis() + 2500;
+    }
+
+    @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        super.renderBackground(context, mouseX, mouseY, delta);
+        BackgroundManager.getInstance().draw(context, this.width, this.height);
     }
 
     @Override
