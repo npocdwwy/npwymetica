@@ -27,6 +27,18 @@ public final class ModDataPaths {
         return DATA_DIR;
     }
 
+    public static Path getCosmeticsDir() { return ensureDirectory(getDataDir().resolve("cosmetics")); }
+    public static Path getEmotesDir() { return ensureDirectory(getDataDir().resolve("emotes")); }
+    public static Path getEmoteModelsDir() { return ensureDirectory(getEmotesDir().resolve("models")); }
+    public static Path getEmoteAnimationsDir() { return ensureDirectory(getEmotesDir().resolve("animations")); }
+    public static Path getEmoteTexturesDir() { return ensureDirectory(getEmotesDir().resolve("textures")); }
+
+    private static Path ensureDirectory(Path path) {
+        try { Files.createDirectories(path); }
+        catch (IOException e) { Npwymetica.LOGGER.error("Failed to create data directory {}", path, e); }
+        return path;
+    }
+
     private static void migrateLegacyDirectory() {
         Path legacy = FabricLoader.getInstance().getConfigDir().resolve("npwymetica");
         if (!Files.isDirectory(legacy) || legacy.normalize().equals(DATA_DIR.normalize())) return;
