@@ -12,9 +12,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Screen.class)
 public abstract class ScreenMixin {
-    @Inject(method = "renderBackground", at = @At("TAIL"))
-    private void npwymetica$renderTitleScreenBackground(DrawContext context, int mouseX, int mouseY,
-                                                         float deltaTicks, CallbackInfo ci) {
+    /*
+     * TitleScreen renders the panorama directly instead of using the normal
+     * Screen.renderBackground path. Hook the panorama pass so the custom media
+     * is drawn above it but below the title logo, widgets and our character card.
+     */
+    @Inject(method = "renderPanoramaBackground", at = @At("TAIL"))
+    private void npwymetica$renderTitleScreenBackground(DrawContext context, float deltaTicks,
+                                                         CallbackInfo ci) {
         if (!((Object) this instanceof TitleScreen)) return;
 
         MinecraftClient client = MinecraftClient.getInstance();
