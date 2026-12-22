@@ -1,5 +1,6 @@
 package cc.npwymetica.gui;
 
+import cc.npwymetica.background.BackgroundManager;
 import cc.npwymetica.emote.EmoteAssetManager;
 import cc.npwymetica.emote.EmoteLibrary;
 import cc.npwymetica.emote.EmoteManager;
@@ -85,6 +86,12 @@ public final class EmoteScreen extends Screen {
         if (ClientPlayNetworking.canSend(EmotePayload.ID)) {
             ClientPlayNetworking.send(new EmotePayload(entityId, "stop"));
         }
+    }
+
+    @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        super.renderBackground(context, mouseX, mouseY, delta);
+        BackgroundManager.getInstance().draw(context, this.width, this.height);
     }
 
     @Override
