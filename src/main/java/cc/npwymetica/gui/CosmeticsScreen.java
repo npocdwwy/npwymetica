@@ -310,7 +310,11 @@ public class CosmeticsScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 10, 0xFFFFFF);
+        // The top-right navigation buttons occupy this row. Avoid drawing a
+        // centered title over them on compact GUI scales.
+        if (this.width >= 520) {
+            context.drawTextWithShadow(this.textRenderer, this.title, 20, 10, 0xFFFFFF);
+        }
         context.drawTextWithShadow(this.textRenderer,
                 compactLayout ? "Select a cosmetic, then use its action row." :
                         "Search / Type filter · Copy/Paste transform · Packs · Backup",
@@ -371,9 +375,17 @@ public class CosmeticsScreen extends Screen {
 
         manager.setPreviewCosmetic(previewId);
         try {
-            PlayerPreview.draw(context, panelX + 4, panelY + 18, panelX + panelW - 4,
-                    panelY + panelH - 6, compactLayout ? 48 : 105,
-                    (float) mouseX, (float) mouseY, delta);
+            if (this.client != null && this.client.player == null) {
+                // The cosmetics screen can be opened directly from the title
+                // screen, where there is no ClientPlayerEntity to preview.
+                PlayerPreview.drawTitleScreen(context, panelX + 4, panelY + 18,
+                        panelX + panelW - 4, panelY + panelH - 6,
+                        compactLayout ? 48 : 105, delta);
+            } else {
+                PlayerPreview.draw(context, panelX + 4, panelY + 18, panelX + panelW - 4,
+                        panelY + panelH - 6, compactLayout ? 48 : 105,
+                        (float) mouseX, (float) mouseY, delta);
+            }
         } finally {
             manager.setPreviewCosmetic(null);
         }
