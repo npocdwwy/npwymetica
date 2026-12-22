@@ -35,6 +35,26 @@ public final class PlayerPreview {
         }
     }
 
+    /** Draw one selected accessory without the player body or other equipped cosmetics. */
+    public static void drawCosmeticOnly(DrawContext context, int x1, int y1, int x2, int y2,
+                                        int size, float mouseX, float mouseY, float tickDelta,
+                                        String cosmeticId) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.player == null || cosmeticId == null) return;
+        var manager = cc.npwymetica.cosmetic.CosmeticManager.getInstance();
+        manager.setPreviewCosmetic(cosmeticId);
+        manager.setGuiPreviewRendering(true);
+        manager.setCosmeticOnlyPreview(true);
+        try {
+            InventoryScreen.drawEntity(context, x1, y1, x2, y2, size, 0.0625f,
+                    mouseX, mouseY, client.player);
+        } finally {
+            manager.setCosmeticOnlyPreview(false);
+            manager.setGuiPreviewRendering(false);
+            manager.setPreviewCosmetic(null);
+        }
+    }
+
     public static void drawRotated(DrawContext context, int x1, int y1, int x2, int y2,
                                    int size, float yawOffset, float pitchOffset, float tickDelta) {
         MinecraftClient client = MinecraftClient.getInstance();
