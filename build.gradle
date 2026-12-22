@@ -28,7 +28,7 @@ dependencies {
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-    include(implementation("com.googlecode.soundlibs:mp3spi:1.9.5.4"))\n    include(implementation("com.googlecode.soundlibs:jlayer:1.0.1.4"))\n    include(implementation("com.googlecode.soundlibs:tritonus-share:0.3.7.4"))
+    include(implementation("com.googlecode.soundlibs:mp3spi:1.9.5.4"))\n    include(implementation("com.googlecode.soundlibs:jlayer:1.0.1.4"))\n    include(implementation("com.googlecode.soundlibs:tritonus-share:0.3.7.4"))\n    include(implementation("org.jcodec:jcodec:0.2.5"))\n    include(implementation("org.jcodec:jcodec-javase:0.2.5"))\n    include(implementation("org.sejda.imageio:webp-imageio:0.1.6"))
 }
 
 processResources {
