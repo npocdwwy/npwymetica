@@ -50,6 +50,15 @@ public final class RemoteCosmeticManager {
 
     public static void receiveState(int entityId, String json) {
         if (json == null || json.length() > 24000) return;
+        try {
+            JsonArray state = JsonParser.parseString(json).getAsJsonArray();
+            if (state.isEmpty()) {
+                removeEntity(entityId);
+                return;
+            }
+        } catch (Exception ignored) {
+            return;
+        }
         PENDING_STATES.put(entityId, json);
         applyPendingState(entityId);
     }
