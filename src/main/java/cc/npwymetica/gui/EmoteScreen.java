@@ -36,13 +36,24 @@ public final class EmoteScreen extends Screen {
             EmoteLibrary.Emote emote = emotes.get(i);
             int y = listTop + i * rowHeight - scrollOffset;
             if (y < listTop || y + 20 > listBottom) continue;
+            boolean active = client != null && client.player != null
+                    && EmoteManager.get(client.player.getId()) != null
+                    && EmoteManager.get(client.player.getId()).id().equals(emote.id());
+            String label = (active ? "■  " : "") + emote.name() + "  ·  " + emote.description();
             this.addDrawableChild(ButtonWidget.builder(
-                    Text.literal(emote.name() + "  ·  " + emote.description()), button -> {
+                    Text.literal(label), button -> {
                         if (client != null && client.player != null) {
                             int entityId = client.player.getId();
-                            EmoteManager.play(entityId, emote.id());
+                            EmoteManager.ActiveEmote current = EmoteManager.get(entityId);
+                            boolean toggleOff = current != null && current.id().equals(emote.id());
+                            String payloadId = toggleOff ? "stop" : emote.id();
+                            if (toggleOff) {
+                                EmoteManager.stop(entityId);
+                            } else {
+                                EmoteManager.play(entityId, emote.id());
+                            }
                             if (ClientPlayNetworking.canSend(EmotePayload.ID)) {
-                                ClientPlayNetworking.send(new EmotePayload(entityId, emote.id()));
+                                ClientPlayNetworking.send(new EmotePayload(entityId, payloadId));
                             }
                             client.setScreen(parent);
                         }
@@ -52,16 +63,6 @@ public final class EmoteScreen extends Screen {
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Models"), button -> {
             if (client != null) client.setScreen(parent instanceof CosmeticsScreen ? parent : new CosmeticsScreen());
         }).dimensions(x, footerY, 78, 20).build());
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Stop emote"), button -> {
-            if (client != null && client.player != null) {
-                int entityId = client.player.getId();
-                EmoteManager.stop(entityId);
-                if (ClientPlayNetworking.canSend(EmotePayload.ID)) {
-                    ClientPlayNetworking.send(new EmotePayload(entityId, "stop"));
-                }
-                client.setScreen(parent);
-            }
-        }).dimensions(x + buttonWidth / 2 - 40, footerY, 80, 20).build());
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Reload"), button -> {
             EmoteAssetManager.reload();
             if (client != null) client.setScreen(new EmoteScreen(parent));
