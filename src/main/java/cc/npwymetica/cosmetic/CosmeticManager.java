@@ -22,6 +22,7 @@ public class CosmeticManager {
     private static CosmeticManager INSTANCE;
 
     private final Map<String, Cosmetic> available = new LinkedHashMap<>();
+    private final Map<String, Path> sourceFiles = new LinkedHashMap<>();
     private final Map<String, EquippedCosmetic> equipped = new LinkedHashMap<>();
     private String previewCosmeticId;
 
@@ -59,6 +60,7 @@ public class CosmeticManager {
             cos.modelPart = null;
         }
         available.clear();
+        sourceFiles.clear();
         DynamicTextureHelper.clear();
         try {
             if (!Files.exists(cosmeticsDir)) {
@@ -85,6 +87,7 @@ public class CosmeticManager {
         }
         cos.recomputePerFaceFlag();
         available.put(cos.id, cos);
+        sourceFiles.put(cos.id, path.toAbsolutePath().normalize());
         Npwymetica.LOGGER.info("Loaded cosmetic: {} ({}) – {} cubes, perFaceUV={}",
                 cos.name, cos.id, cos.cubes.size(), cos.hasPerFaceUV);
     }
@@ -113,6 +116,8 @@ public class CosmeticManager {
     }
 
     public Path getCosmeticsDir() { return cosmeticsDir; }
+
+    public Path getSourceFile(String id) { return sourceFiles.get(id); }
 
     /** Cosmetic rendered only while drawing the GUI preview player. */
     public void setPreviewCosmetic(String id) { previewCosmeticId = id; }

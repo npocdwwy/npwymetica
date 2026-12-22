@@ -2,9 +2,14 @@ package cc.npwymetica;
 
 import cc.npwymetica.emote.EmoteLibrary;
 import cc.npwymetica.emote.EmotePayload;
+import cc.npwymetica.sync.CosmeticModelChunkPayload;
+import cc.npwymetica.sync.CosmeticStatePayload;
+import cc.npwymetica.sync.CosmeticSyncRequestPayload;
+import com.google.gson.JsonParser;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.network.ServerPlayerEntity;
 import org.slf4j.Logger;
@@ -18,21 +23,62 @@ public class Npwymetica implements ModInitializer {
     public void onInitialize() {
         PayloadTypeRegistry.playC2S().register(EmotePayload.ID, EmotePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(EmotePayload.ID, EmotePayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(CosmeticStatePayload.ID, CosmeticStatePayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(CosmeticStatePayload.ID, CosmeticStatePayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(CosmeticModelChunkPayload.ID, CosmeticModelChunkPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(CosmeticModelChunkPayload.ID, CosmeticModelChunkPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(CosmeticSyncRequestPayload.ID, CosmeticSyncRequestPayload.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(EmotePayload.ID, (payload, context) -> {
             ServerPlayerEntity sender = context.player();
             if (payload.entityId() != sender.getId()) return;
-
             String emoteId = payload.emoteId();
             if (!"stop".equals(emoteId) && !EmoteLibrary.isValid(emoteId)) return;
-
             EmotePayload update = new EmotePayload(sender.getId(), emoteId);
-            for (ServerPlayerEntity viewer : PlayerLookup.tracking(sender)) {
-                ServerPlayNetworking.send(viewer, update);
-            }
+            for (ServerPlayerEntity viewer : PlayerLookup.tracking(sender)) ServerPlayNetworking.send(viewer, update);
             ServerPlayNetworking.send(sender, update);
         });
 
-        LOGGER.info("Npwymetica networking initialized.");
+        ServerPlayNetworking.registerGlobalReceiver(CosmeticStatePayload.ID, (payload, context) -> {
+            ServerPlayerEntity sender = context.player();
+            if (payload.entityId() != sender.getId() || payload.stateJson() == null
+                    || payload.stateJson().length() > 24000) return;
+            try {
+                var state = JsonParser.parseString(payload.stateJson());
+                if (!state.isJsonArray() || state.getAsJsonArray().size() > 16) return;
+            } catch (Exception ignored) { return; }
+            CosmeticStatePayload update = new CosmeticStatePayload(sender.getId(), payload.stateJson());
+            for (ServerPlayerEntity viewer : context.server().getPlayerManager().getPlayerList())
+                if (viewer != sender) ServerPlayNetworking.send(viewer, update);
+        });
+
+        ServerPlayNetworking.registerGlobalReceiver(CosmeticModelChunkPayload.ID, (payload, context) -> {
+            ServerPlayerEntity sender = context.player();
+            if (payload.entityId() != sender.getId() || payload.transferId() == null
+                    || !payload.transferId().startsWith("remote_" + sender.getId() + "_")
+                    || payload.transferId().length() > 128 || payload.chunkCount() < 1
+                    || payload.chunkCount() > 256 || payload.chunkIndex() < 0
+                    || payload.chunkIndex() >= payload.chunkCount() || payload.data() == null
+                    || payload.data().length() > 12000) return;
+            for (ServerPlayerEntity viewer : context.server().getPlayerManager().getPlayerList())
+                if (viewer != sender) ServerPlayNetworking.send(viewer, payload);
+        });
+
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            for (ServerPlayerEntity viewer : server.getPlayerManager().getPlayerList())
+                if (viewer != handler.player)
+                    ServerPlayNetworking.send(viewer, new CosmeticSyncRequestPayload("player_joined"));
+        });
+
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            int entityId = handler.player.getId();
+            CosmeticStatePayload clear = new CosmeticStatePayload(entityId, "[]");
+            EmotePayload stop = new EmotePayload(entityId, "stop");
+            for (ServerPlayerEntity viewer : server.getPlayerManager().getPlayerList()) {
+                ServerPlayNetworking.send(viewer, clear);
+                ServerPlayNetworking.send(viewer, stop);
+            }
+        });
+        LOGGER.info("Npwymetica LAN cosmetics and emote relay initialized.");
     }
 }

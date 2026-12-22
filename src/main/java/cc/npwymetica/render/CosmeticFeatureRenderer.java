@@ -9,6 +9,7 @@ import cc.npwymetica.cosmetic.ModelCube;
 import cc.npwymetica.cosmetic.RenderFlags;
 import cc.npwymetica.cosmetic.Transform;
 import cc.npwymetica.cosmetic.animation.AnimClip;
+import cc.npwymetica.sync.RemoteCosmeticManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.OverlayTexture;
@@ -47,21 +48,27 @@ public final class CosmeticFeatureRenderer
                        float limbAngle,
                        float limbDistance) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null || client.player.getId() != state.id) return;
+        if (client.player == null) return;
 
+        boolean localPlayer = client.player.getId() == state.id;
         CosmeticManager manager = CosmeticManager.getInstance();
-        boolean playerInvisible = state.invisible || client.player.isSpectator();
-        boolean firstPersonSelf = client.options.getPerspective().isFirstPerson();
+        boolean playerInvisible = state.invisible;
+        boolean firstPersonSelf = localPlayer && client.options.getPerspective().isFirstPerson();
         float timeSeconds = client.world != null
                 ? (client.world.getTime() + (state.age % 1.0f)) / 20.0f
                 : state.age / 20.0f;
         float distToCamera = (float) Math.sqrt(Math.max(0.0, state.squaredDistanceToCamera));
         PlayerEntityModel model = getContextModel();
 
-        List<EquippedCosmetic> renderList = new ArrayList<>(manager.getAllEquipped());
-        Cosmetic previewCosmetic = manager.getPreviewCosmetic();
-        if (previewCosmetic != null && !manager.isEquipped(previewCosmetic.id)) {
-            renderList.add(new EquippedCosmetic(previewCosmetic));
+        List<EquippedCosmetic> renderList;
+        if (localPlayer) {
+            renderList = new ArrayList<>(manager.getAllEquipped());
+            Cosmetic previewCosmetic = manager.getPreviewCosmetic();
+            if (previewCosmetic != null && !manager.isEquipped(previewCosmetic.id)) {
+                renderList.add(new EquippedCosmetic(previewCosmetic));
+            }
+        } else {
+            renderList = new ArrayList<>(RemoteCosmeticManager.getEquipped(state.id));
         }
 
         for (EquippedCosmetic eq : renderList) {

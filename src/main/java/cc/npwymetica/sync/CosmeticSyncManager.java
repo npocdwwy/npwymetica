@@ -1,0 +1,201 @@
+package cc.npwymetica.sync;
+
+import cc.npwymetica.Npwymetica;
+import cc.npwymetica.cosmetic.Cosmetic;
+import cc.npwymetica.cosmetic.CosmeticManager;
+import cc.npwymetica.cosmetic.EquippedCosmetic;
+import cc.npwymetica.cosmetic.ModDataPaths;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Base64;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+public final class CosmeticSyncManager {
+    private static final int CHUNK_SIZE = 12000;
+    private static final int MAX_BUNDLE_BYTES = 2 * 1024 * 1024;
+    private static final Set<String> SENT_MODELS = new HashSet<>();
+    private static String lastState;
+    private static long lastCheck;
+    private static Boolean sharingEnabled;
+    private CosmeticSyncManager() {}
+
+    public static boolean isSharingEnabled() {
+        if (sharingEnabled == null) {
+            Path file = ModDataPaths.getDataDir().resolve("sharing.json");
+            try {
+                if (Files.exists(file)) sharingEnabled = JsonParser.parseString(Files.readString(file))
+                        .getAsJsonObject().get("enabled").getAsBoolean();
+            } catch (Exception ignored) {}
+            if (sharingEnabled == null) sharingEnabled = true;
+        }
+        return sharingEnabled;
+    }
+
+    public static void setSharingEnabled(boolean enabled) {
+        sharingEnabled = enabled;
+        SENT_MODELS.clear();
+        lastState = null;
+        try {
+            Path file = ModDataPaths.getDataDir().resolve("sharing.json");
+            Files.createDirectories(file.getParent());
+            JsonObject json = new JsonObject();
+            json.addProperty("enabled", enabled);
+            Files.writeString(file, json.toString());
+        } catch (IOException e) {
+            Npwymetica.LOGGER.warn("Could not save LAN sharing preference", e);
+        }
+        syncNow(true);
+    }
+
+    public static void onJoin() {
+        SENT_MODELS.clear();
+        lastState = null;
+        syncNow(true);
+    }
+
+    public static void onDisconnect() {
+        SENT_MODELS.clear();
+        lastState = null;
+        RemoteCosmeticManager.clear();
+    }
+
+    public static void tick() {
+        if (System.currentTimeMillis() - lastCheck < 500) return;
+        lastCheck = System.currentTimeMillis();
+        syncNow(false);
+    }
+
+    public static void syncNow(boolean force) {
+        var client = net.minecraft.client.MinecraftClient.getInstance();
+        if (client.player == null || !ClientPlayNetworking.canSend(CosmeticStatePayload.ID)) return;
+        if (!isSharingEnabled()) {
+            if (force || !"[]".equals(lastState)) {
+                ClientPlayNetworking.send(new CosmeticStatePayload(client.player.getId(), "[]"));
+                lastState = "[]";
+            }
+            return;
+        }
+        if (!ClientPlayNetworking.canSend(CosmeticModelChunkPayload.ID)) return;
+
+        CosmeticManager manager = CosmeticManager.getInstance();
+        var equipped = manager.getAllEquipped();
+        for (EquippedCosmetic eq : equipped) {
+            Cosmetic cosmetic = eq.cosmetic;
+            Path source = manager.getSourceFile(cosmetic.id);
+            if (source == null || !Files.isRegularFile(source)) continue;
+            try {
+                String fingerprint = cosmetic.id + ":" + Files.size(source) + ":" + Files.getLastModifiedTime(source).toMillis();
+                if (force || !SENT_MODELS.contains(fingerprint)) {
+                    byte[] bundle = createBundle(source);
+                    if (bundle.length <= MAX_BUNDLE_BYTES) {
+                        sendBundle(client.player.getId(), RemoteCosmeticManager.remoteId(client.player.getId(), cosmetic.id), bundle);
+                        SENT_MODELS.add(fingerprint);
+                    }
+                }
+            } catch (Exception e) {
+                Npwymetica.LOGGER.warn("Could not share cosmetic model '{}'", cosmetic.id, e);
+            }
+        }
+        String state = buildState(client.player.getId(), equipped);
+        if (force || !state.equals(lastState)) {
+            ClientPlayNetworking.send(new CosmeticStatePayload(client.player.getId(), state));
+            lastState = state;
+        }
+    }
+
+    private static String buildState(int entityId, java.util.List<EquippedCosmetic> equipped) {
+        JsonArray array = new JsonArray();
+        for (EquippedCosmetic eq : equipped) {
+            Cosmetic cosmetic = eq.cosmetic;
+            JsonObject item = new JsonObject();
+            item.addProperty("id", RemoteCosmeticManager.remoteId(entityId, cosmetic.id));
+            item.addProperty("animation", eq.selectedAnimation);
+            JsonObject t = new JsonObject();
+            t.addProperty("offsetX", eq.transform.offsetX); t.addProperty("offsetY", eq.transform.offsetY);
+            t.addProperty("offsetZ", eq.transform.offsetZ); t.addProperty("rotX", eq.transform.rotX);
+            t.addProperty("rotY", eq.transform.rotY); t.addProperty("rotZ", eq.transform.rotZ);
+            t.addProperty("scaleX", eq.transform.scaleX); t.addProperty("scaleY", eq.transform.scaleY);
+            t.addProperty("scaleZ", eq.transform.scaleZ);
+            item.add("transform", t);
+            if (eq.flags != null) {
+                JsonObject f = new JsonObject();
+                f.addProperty("glow", eq.flags.glow); f.addProperty("cull", eq.flags.cull);
+                f.addProperty("translucent", eq.flags.translucent); f.addProperty("alpha", eq.flags.alpha);
+                f.addProperty("lodDistance", eq.flags.lodDistance); f.addProperty("lodSimplify", eq.flags.lodSimplify);
+                f.addProperty("hideFirstPerson", eq.flags.hideFirstPerson);
+                f.addProperty("hideWhenInvisible", eq.flags.hideWhenInvisible);
+                item.add("flags", f);
+            }
+            array.add(item);
+        }
+        return array.toString();
+    }
+
+    private static void sendBundle(int entityId, String transferId, byte[] bundle) {
+        String encoded = Base64.getEncoder().encodeToString(bundle);
+        int count = (encoded.length() + CHUNK_SIZE - 1) / CHUNK_SIZE;
+        for (int i = 0; i < count; i++) {
+            int start = i * CHUNK_SIZE;
+            int end = Math.min(encoded.length(), start + CHUNK_SIZE);
+            ClientPlayNetworking.send(new CosmeticModelChunkPayload(entityId, transferId, i, count,
+                    encoded.substring(start, end)));
+        }
+    }
+
+    private static byte[] createBundle(Path model) throws IOException {
+        Path parent = model.toAbsolutePath().normalize().getParent();
+        Set<Path> files = new LinkedHashSet<>();
+        files.add(model);
+        String base = model.getFileName().toString();
+        int dot = base.lastIndexOf('.');
+        String stem = dot >= 0 ? base.substring(0, dot) : base;
+        addIfFile(files, parent.resolve(stem + ".png"), parent);
+        addIfFile(files, parent.resolve(stem + "_e.png"), parent);
+        try {
+            JsonObject root = JsonParser.parseString(Files.readString(model)).getAsJsonObject();
+            if (root.has("textures") && root.get("textures").isJsonArray()) {
+                for (var texture : root.getAsJsonArray("textures")) {
+                    if (!texture.isJsonObject()) continue;
+                    JsonObject object = texture.getAsJsonObject();
+                    if (object.has("path")) addReferenced(files, parent, object.get("path").getAsString());
+                    if (object.has("name")) addReferenced(files, parent, object.get("name").getAsString());
+                }
+            }
+            if (root.has("texture") && root.get("texture").isJsonPrimitive())
+                addReferenced(files, parent, root.get("texture").getAsString());
+        } catch (Exception ignored) {}
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
+            for (Path file : files) {
+                if (!Files.isRegularFile(file)) continue;
+                zip.putNextEntry(new ZipEntry(file.getFileName().toString()));
+                Files.copy(file, zip);
+                zip.closeEntry();
+                if (bytes.size() > MAX_BUNDLE_BYTES) throw new IOException("Cosmetic bundle too large");
+            }
+        }
+        return bytes.toByteArray();
+    }
+
+    private static void addReferenced(Set<Path> files, Path parent, String reference) {
+        if (reference == null || reference.isBlank() || reference.startsWith("data:") || reference.contains(":")) return;
+        Path leaf = Path.of(reference).getFileName();
+        if (leaf != null) addIfFile(files, parent.resolve(leaf.toString()), parent);
+    }
+
+    private static void addIfFile(Set<Path> files, Path candidate, Path parent) {
+        Path normalized = candidate.toAbsolutePath().normalize();
+        if (normalized.startsWith(parent.toAbsolutePath().normalize()) && Files.isRegularFile(normalized)
+                && normalized.toString().toLowerCase(java.util.Locale.ROOT).endsWith(".png")) files.add(normalized);
+    }
+}

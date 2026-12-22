@@ -1,6 +1,6 @@
 # Npwymetica
 
-**Mod client-only (Fabric)** cho Minecraft **1.21.11** – hệ thống cosmetics 3D cục bộ (mũ, cánh, phụ kiện tải từ file JSON / Blockbench) và tùy chỉnh giao diện, **không cần login, không cần server**.
+**Mod Fabric cho Minecraft 1.21.11** – cosmetics 3D từ JSON / Blockbench, animation và đồng bộ Cosmetic + Emote qua LAN hoặc server có cài Npwymetica.
 
 **Nhà phát triển / Tác giả:** `npoc_dwy`
 
@@ -8,13 +8,14 @@
 |---|---|
 | **Mod ID** | `npwymetica` |
 | **Phiên bản Mod** | `1.0.1` (JAR build: `npwymetica-1.0.1.jar`) |
-| **Môi trường** | Client only |
+| **Môi trường** | Client + server relay (LAN / dedicated) |
 | **Minecraft** | `1.21.11` |
 | **Fabric Loader** | `≥ 0.18.0` (Khuyến nghị `0.20.1`) |
 | **Fabric API** | `0.141.7+1.21.11` |
 | **Mod Menu** | Không tích hợp API cấu hình trong phiên bản source này |
 | **Java** | `21+` |
 | **Phím mở menu** | **Right Shift** |
+| **Phím Emotes** | **G** |
 | **License** | MIT |
 
 ---
@@ -51,12 +52,15 @@
 - **Texture từ thư mục config:** Đặt `.png` cạnh model, **không cần rebuild jar**. Hỗ trợ per-face UV và **Emissive map** (phát sáng từng vùng).
 - **Glow** (fullbright), **Cull** (culling mặt sau), **LOD** (giảm chi tiết khi xa).
 - Tự lưu equipped + transform + animation (sync nhẹ, debounce ~400ms).
+- Đồng bộ Cosmetic và Emote giữa người chơi có cài mod qua Open to LAN hoặc dedicated server có Npwymetica.
+- Model/texture được gửi theo từng chunk, cache ở client nhận; chỉ model đang equip được chia sẻ.
+- Có nút **LAN: ON/OFF** trong menu để bật/tắt chia sẻ Cosmetic.
 
 ### Tương thích GUI & Hiệu năng
 - Menu cosmetics là một `Screen` riêng, mở bằng phím **Right Shift**.
 - Source hiện tại không chứa `BackgroundHook`, hệ thống background tùy chỉnh hoặc trang cấu hình Mod Menu; các mô tả này không áp dụng cho bản source này.
 
-> **Lưu ý:** Cosmetics chỉ render cho người chơi local; mod hiện chưa đồng bộ cosmetic sang người chơi khác.
+> **LAN Sync:** Tất cả người chơi cần cài Npwymetica client. Người mở thế giới LAN phải chạy mod; server modded cũng hỗ trợ relay. Nếu server không quảng bá kênh Npwymetica, Cosmetic/Emote vẫn chạy local nhưng không đồng bộ. Người nhận cần mod để giải mã và render model.
 
 ---
 
@@ -77,7 +81,14 @@ Các phiên bản được cấu hình trong `gradle.properties`:
 
 ## 3. Cài đặt & Build từ source
 
-### Người chơi (Chỉ dùng mod)
+### Người chơi (LAN / multiplayer)
+
+1. Cài Fabric Loader, Fabric API và Npwymetica trên **mọi client** tham gia.
+2. Người mở thế giới LAN phải bật Npwymetica trước khi chọn **Open to LAN**.
+3. Trong menu Cosmetics, giữ **LAN: ON** để chia sẻ model đang equip; chuyển **LAN: OFF** để ngừng chia sẻ và gỡ trạng thái hiển thị từ xa.
+4. Dedicated server cần cài Npwymetica phía server để relay payload. Server vanilla không có mod không thể chuyển tiếp payload tùy chỉnh.
+
+### Cài đặt client cơ bản
 
 1. Cài [Fabric Loader](https://fabricmc.net/use/installer/) cho Minecraft **1.21.11**.
 2. Đặt **Fabric API** vào thư mục `.minecraft/mods/`.
@@ -110,22 +121,21 @@ Tất cả path bên dưới tính từ thư mục `.minecraft` (hoặc thư m�
 
 | Mục đích | Đường dẫn |
 |---|---|
-| **Thư mục cosmetics (đặt model vào đây)** | `config/npwymetica/cosmetics/` |
-| File model JSON | `config/npwymetica/cosmetics/<tên>.json` |
-| File Blockbench | `config/npwymetica/cosmetics/<tên>.bbmodel` |
-| Texture cạnh model | `config/npwymetica/cosmetics/<tên>.png` |
-| Emissive map (phát sáng vùng) | `config/npwymetica/cosmetics/<tên>_e.png` |
-| Dữ liệu đang equip (tự sinh) | `config/npwymetica/equipped.json` |
-| Profile packs | `config/npwymetica/packs/<id>.json` |
-| Backup tự động (~20 bản) | `config/npwymetica/backups/equipped_*.json` |
+| **Thư mục cosmetics (đặt model vào đây)** | `npwymetica/cosmetics/` |
+| File model JSON | `npwymetica/cosmetics/<tên>.json` |
+| File Blockbench | `npwymetica/cosmetics/<tên>.bbmodel` |
+| Texture cạnh model | `npwymetica/cosmetics/<tên>.png` |
+| Emissive map (phát sáng vùng) | `npwymetica/cosmetics/<tên>_e.png` |
+| Dữ liệu đang equip (tự sinh) | `npwymetica/equipped.json` |
+| Profile packs | `npwymetica/packs/<id>.json` |
+| Backup tự động (~20 bản) | `npwymetica/backups/equipped_*.json` |
 | Ví dụ trong source | `example_cosmetics/` |
 
 ### Cây thư mục khuyến nghị
 
 ```text
 .minecraft/
-└── config/
-    └── npwymetica/
+└── npwymetica/
         ├── equipped.json            ← tự tạo, đừng sửa tay nếu không cần
         ├── packs/                   ← các profile pack đã lưu
         ├── backups/                 ← backup tự động khi reload
@@ -236,7 +246,7 @@ Phù hợp cho model ít khối, không cần animation phức tạp.
 5. *(Tùy chọn)* Thêm **Animation** – xem [§8](#8-animation--molang).
 6. **File → Save Project** → lưu `ten_model.bbmodel`.
 7. Xuất hoặc lưu texture thành `ten_model.png` (cùng tên).
-8. Copy cả hai file vào `.minecraft/config/npwymetica/cosmetics/`.
+8. Copy cả hai file vào `.minecraft/npwymetica/cosmetics/`.
 9. Trong game → **Reload Models** → Equip.
 
 ### Dùng Plugin Blockbench (Khuyến nghị)
@@ -421,6 +431,7 @@ Npwymetica/
 ├── src/main/java/cc/npwymetica/
 │   ├── Npwymetica.java
 │   ├── client/NpwymeticaClient.java
+│   ├── sync/                    # LAN payloads, model chunks and remote cosmetics
 │   ├── cosmetic/
 │   │   ├── animation/             # AnimClip, AnimChannel, Keyframe
 │   │   ├── BlockbenchModelLoader.java
@@ -465,7 +476,7 @@ Npwymetica/
 
 ## Liên hệ / Đóng góp
 
-- Mod hoàn toàn **client-only**, dữ liệu nằm ở máy cục bộ và không gửi thông tin lên server.
+- Mod có thể chạy local độc lập. Khi **LAN: ON**, chỉ model đang equip, transform, animation và trạng thái Emote được gửi đến người chơi khác có cài Npwymetica; không gửi toàn bộ thư mục cosmetics.
 - License: **MIT** (xem file `LICENSE`).
 - Chia sẻ model cộng đồng: chỉ cần chia sẻ file `.json` / `.bbmodel` + `.png` (và `_e.png` nếu có).
 

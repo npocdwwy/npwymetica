@@ -6,6 +6,7 @@ import cc.npwymetica.cosmetic.CosmeticType;
 import cc.npwymetica.cosmetic.EquippedCosmetic;
 import cc.npwymetica.cosmetic.Transform;
 import cc.npwymetica.pack.PackManager;
+import cc.npwymetica.sync.CosmeticSyncManager;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.KeyInput;
@@ -105,6 +106,13 @@ public class CosmeticsScreen extends Screen {
         }
 
         int footerY = this.height - 28;
+        this.addDrawableChild(ButtonWidget.builder(
+                Text.literal("LAN: " + (CosmeticSyncManager.isSharingEnabled() ? "ON" : "OFF")), btn -> {
+            CosmeticSyncManager.setSharingEnabled(!CosmeticSyncManager.isSharingEnabled());
+            status("LAN cosmetic sharing " + (CosmeticSyncManager.isSharingEnabled() ? "enabled" : "disabled"));
+            this.clearAndInit();
+        }).dimensions(this.width / 2 - 133, footerY, 82, 20).build());
+
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Open Models"), btn -> {
             try {
                 java.nio.file.Files.createDirectories(manager.getCosmeticsDir());
@@ -112,10 +120,10 @@ public class CosmeticsScreen extends Screen {
             } catch (Exception e) {
                 status("Could not open model folder");
             }
-        }).dimensions(this.width / 2 - 86, footerY, 94, 20).build());
+        }).dimensions(this.width / 2 - 45, footerY, 94, 20).build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Done"), btn -> this.close())
-                .dimensions(this.width / 2 + 12, footerY, 74, 20).build());
+                .dimensions(this.width / 2 + 55, footerY, 74, 20).build());
 
         List<Cosmetic> list = filtered();
         int row = 0;
