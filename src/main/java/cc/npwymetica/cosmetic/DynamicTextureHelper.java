@@ -101,7 +101,7 @@ public final class DynamicTextureHelper {
             int ihdrLength = header.readInt();
             byte[] ihdr = new byte[4];
             header.readFully(ihdr);
-            if (ihdrLength != 13 || !java.util.Arrays.equals(ihdr, new byte[]{'I','H','D','R'}))
+            if (ihdrLength != 13 || !java.util.Arrays.equals(ihdr, new byte[]{(byte)'I',(byte)'H',(byte)'D',(byte)'R'}))
                 throw new IOException("Invalid PNG header");
             int width = header.readInt();
             int height = header.readInt();
