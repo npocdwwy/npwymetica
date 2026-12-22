@@ -19,14 +19,20 @@ public final class PlayerPreview {
         if (client == null || client.player == null) return;
 
         ClientPlayerEntity player = client.player;
-        InventoryScreen.drawEntity(
-                context,
-                x1, y1, x2, y2,
-                size,
-                0.0625f,
-                mouseX, mouseY,
-                player
-        );
+        var manager = cc.npwymetica.cosmetic.CosmeticManager.getInstance();
+        manager.setGuiPreviewRendering(true);
+        try {
+            InventoryScreen.drawEntity(
+                    context,
+                    x1, y1, x2, y2,
+                    size,
+                    0.0625f,
+                    mouseX, mouseY,
+                    player
+            );
+        } finally {
+            manager.setGuiPreviewRendering(false);
+        }
     }
 
     public static void drawRotated(DrawContext context, int x1, int y1, int x2, int y2,
@@ -58,14 +64,20 @@ public final class PlayerPreview {
                 player.getHeight() / 2.0f + 0.0625f * playerScale,
                 0.0f
         );
-        context.addEntity(
-                renderState,
-                size / safeScale,
-                translation,
-                rotation,
-                null,
-                x1, y1, x2, y2
-        );
+        var manager = cc.npwymetica.cosmetic.CosmeticManager.getInstance();
+        manager.setGuiPreviewRendering(true);
+        try {
+            context.addEntity(
+                    renderState,
+                    size / safeScale,
+                    translation,
+                    rotation,
+                    null,
+                    x1, y1, x2, y2
+            );
+        } finally {
+            manager.setGuiPreviewRendering(false);
+        }
     }
 
     public static void drawLiving(DrawContext context, int x, int y, int size,
