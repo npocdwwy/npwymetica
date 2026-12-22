@@ -27,9 +27,10 @@ public final class BackgroundScreen extends Screen {
     protected void init() {
         int leftX = 18;
         int top = 78;
-        int leftWidth = Math.max(150, width / 3 - 24);
-        int rightX = leftX + leftWidth + 18;
-        int rightWidth = Math.max(150, width - rightX - 18);
+        int usableWidth = Math.max(220, width - leftX - 30);
+        int leftWidth = Math.max(110, Math.min(width / 3 - 24, (usableWidth - 12) / 2));
+        int rightX = leftX + leftWidth + 12;
+        int rightWidth = Math.max(80, width - rightX - 18);
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Source: " + backgrounds.getMode()), b -> {
             String[] modes = {"AUTO", "IMAGES", "VIDEOS"};
@@ -47,16 +48,18 @@ public final class BackgroundScreen extends Screen {
             clearAndInit();
         }).dimensions(18, 38, Math.min(150, leftWidth), 20).build());
 
+        int videoControlWidth = Math.min(110, Math.max(80, rightWidth - 64));
+        int libraryToggleWidth = Math.min(100, Math.max(56, rightWidth - videoControlWidth - 6));
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Videos: " + backgrounds.getVideoPlayback()), b -> {
             backgrounds.setPlayback(true, nextPlayback(backgrounds.getVideoPlayback()));
             clearAndInit();
-        }).dimensions(rightX, 38, Math.min(150, rightWidth), 20).build());
+        }).dimensions(rightX, 38, videoControlWidth, 20).build());
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal(showingVideos ? "Show images" : "Show videos"), b -> {
+        this.addDrawableChild(ButtonWidget.builder(Text.literal(showingVideos ? "Images" : "Videos"), b -> {
             showingVideos = !showingVideos;
             fileScroll = 0;
             clearAndInit();
-        }).dimensions(rightX + Math.min(158, rightWidth - 80), 38, 100, 20).build());
+        }).dimensions(rightX + videoControlWidth + 6, 38, libraryToggleWidth, 20).build());
 
         files = showingVideos ? backgrounds.getVideos() : backgrounds.getImages();
         playlist = new ArrayList<>();
@@ -119,8 +122,9 @@ public final class BackgroundScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        int leftWidth = Math.max(150, width / 3 - 24);
-        int rightX = 18 + leftWidth + 18;
+        int usableWidth = Math.max(220, width - 48);
+        int leftWidth = Math.max(110, Math.min(width / 3 - 24, (usableWidth - 12) / 2));
+        int rightX = 18 + leftWidth + 12;
         context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 14, 0xFFFFFF);
         context.drawTextWithShadow(textRenderer, Text.literal("PLAYLIST"), 18, 64, 0xFFB5EEFF);
         context.drawTextWithShadow(textRenderer, Text.literal(showingVideos ? "VIDEO LIBRARY" : "IMAGE LIBRARY"),
@@ -136,8 +140,10 @@ public final class BackgroundScreen extends Screen {
                     rightX + 8, 88, 0xFFBBBBBB);
         } else {
             int rowHeight = 25;
-            int selectWidth = Math.max(58, (width - rightX - 18) / 3);
-            int nameX = rightX + selectWidth + 5 + Math.min(86, Math.max(68, (width - rightX - 18) / 3)) + 8;
+            int rightWidth = Math.max(80, width - rightX - 18);
+            int selectWidth = Math.max(58, rightWidth / 3);
+            int playlistButtonWidth = Math.min(86, Math.max(68, rightWidth / 3));
+            int nameX = rightX + selectWidth + 5 + playlistButtonWidth + 8;
             int maxChars = Math.max(8, (width - nameX - 20) / 6);
             for (int i = 0; i < Math.min(Math.max(1, (height - 120) / rowHeight), files.size() - fileScroll); i++) {
                 context.drawTextWithShadow(textRenderer, Text.literal(trim(files.get(fileScroll + i), maxChars)),
