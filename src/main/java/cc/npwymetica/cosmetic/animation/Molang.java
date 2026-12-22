@@ -11,7 +11,7 @@ public final class Molang {
     public static float eval(String expr, float animTime) {
         if (expr == null) return 0f;
         String s = expr.trim();
-        if (s.isEmpty()) return 0f;
+        if (s.isEmpty() || s.length() > 256) return 0f;
         try {
             return Float.parseFloat(s);
         } catch (NumberFormatException ignored) {}
@@ -20,7 +20,9 @@ public final class Molang {
             s = s.replace("query.life_time", Float.toString(animTime));
             s = s.replace("Math.sin", "math.sin").replace("Math.cos", "math.cos");
             s = s.replace("Math.abs", "math.abs");
-            return (float) new Parser(s, animTime).parse();
+            double result = new Parser(s, animTime).parse();
+            if (!Double.isFinite(result)) return 0f;
+            return (float) Math.max(-4096.0d, Math.min(4096.0d, result));
         } catch (Exception e) {
             return 0f;
         }
