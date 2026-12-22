@@ -17,7 +17,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PlayerEntityModelMixin {
     @Inject(method = "setAngles", at = @At("TAIL"))
     private void npwymetica$applyEmote(PlayerEntityRenderState state, CallbackInfo ci) {
-        boolean guiPreview = CosmeticManager.getInstance().isGuiPreviewRendering();
+        CosmeticManager cosmeticManager = CosmeticManager.getInstance();
+        boolean guiPreview = cosmeticManager.isGuiPreviewRendering();
+        if (guiPreview && cosmeticManager.isCosmeticOnlyPreview()) {
+            BipedEntityModel<?> previewModel = (BipedEntityModel<?>)(Object)this;
+            previewModel.head.visible = false;
+            previewModel.body.visible = false;
+            previewModel.leftArm.visible = false;
+            previewModel.rightArm.visible = false;
+            previewModel.leftLeg.visible = false;
+            previewModel.rightLeg.visible = false;
+            return;
+        }
         EmoteManager.ActiveEmote active = guiPreview
                 ? EmoteManager.getPreview()
                 : EmoteManager.get(state.id);
