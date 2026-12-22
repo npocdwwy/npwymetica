@@ -33,12 +33,21 @@ public final class BackgroundScreen extends Screen {
         int rightX = leftX + leftWidth + 12;
         int rightWidth = Math.max(80, usableWidth - leftWidth - 12);
 
+        int sourceButtonWidth = Math.min(112, Math.max(68, (width - 40) * 34 / 100));
+        int folderButtonWidth = Math.min(72, Math.max(48, (width - 40) * 22 / 100));
+        int reloadButtonWidth = Math.min(64, Math.max(48, (width - 40) * 20 / 100));
+        int doneButtonWidth = Math.min(64, Math.max(48, (width - 40) * 20 / 100));
+        int sourceX = 8;
+        int folderX = sourceX + sourceButtonWidth + 4;
+        int reloadX = folderX + folderButtonWidth + 4;
+        int doneX = width - doneButtonWidth - 8;
+
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Source: " + backgrounds.getMode()), b -> {
             String[] modes = {"AUTO", "IMAGES", "VIDEOS"};
             int i = java.util.Arrays.asList(modes).indexOf(backgrounds.getMode());
             backgrounds.setMode(modes[(i + 1) % modes.length]);
             clearAndInit();
-        }).dimensions(18, 8, 112, 20).build());
+        }).dimensions(sourceX, 8, sourceButtonWidth, 20).build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Folder"), b -> {
             try {
@@ -46,11 +55,16 @@ public final class BackgroundScreen extends Screen {
                 net.minecraft.util.Util.getOperatingSystem().open(backgrounds.getMediaDirectory(showingVideos).toFile());
             } catch (Exception ignored) {
             }
-        }).dimensions(136, 8, Math.max(40, Math.min(72, width - 220)), 20).build());
+        }).dimensions(folderX, 8, folderButtonWidth, 20).build());
+
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Reload"), b -> {
+            backgrounds.reloadVideoFiles();
+            clearAndInit();
+        }).dimensions(reloadX, 8, Math.max(40, Math.min(reloadButtonWidth, doneX - reloadX - 4)), 20).build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Done"), b -> {
             if (client != null) client.setScreen(parent);
-        }).dimensions(width - 82, 8, 64, 20).build());
+        }).dimensions(doneX, 8, doneButtonWidth, 20).build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Images: " + backgrounds.getImagePlayback()), b -> {
             backgrounds.setPlayback(false, nextPlayback(backgrounds.getImagePlayback()));
