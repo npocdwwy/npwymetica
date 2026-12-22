@@ -13,6 +13,8 @@ public class Cosmetic {
     public AttachPoint attachPoint = AttachPoint.HEAD;
     public Transform defaultTransform = new Transform();
     public List<ModelCube> cubes = new ArrayList<>();
+    /** Blockbench group hierarchy, in parent-before-child order. */
+    public List<ModelBone> bones = new ArrayList<>();
     public Identifier texture;
     /** Optional emissive/glow map (fullbright second pass). */
     public Identifier emissiveTexture;
