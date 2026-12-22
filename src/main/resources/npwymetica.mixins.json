@@ -8,7 +8,8 @@
     "PlayerEntityModelMixin",
     "ScreenAccessor",
     "ScreenMixin",
-    "TitleScreenMixin"
+    "TitleScreenMixin",
+    "SplashOverlayMixin"
   ],
   "injectors": {
     "defaultRequire": 1
