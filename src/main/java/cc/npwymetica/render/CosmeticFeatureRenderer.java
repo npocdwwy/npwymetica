@@ -149,6 +149,7 @@ public final class CosmeticFeatureRenderer
         for (ModelCube cube : cosmetic.cubes) {
             matrices.push();
             try {
+                applyBoneHierarchy(matrices, cosmetic, cube.parentUuid, clip, timeSeconds);
                 applyCubeAnimation(matrices, cube, clip, timeSeconds);
                 queue.submitCustom(matrices, layer, (entry, vertexConsumer) ->
                         PerFaceCubeRenderer.render(cube, entry, vertexConsumer,
@@ -176,6 +177,47 @@ public final class CosmeticFeatureRenderer
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(sample.rotation[1]));
         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(sample.rotation[2]));
         matrices.scale(sample.scale[0], sample.scale[1], sample.scale[2]);
+    }
+
+    /**
+     * Applies Blockbench outliner transforms to per-face cubes. Group origins are
+     * absolute model-space pivots, so each group rotates the existing world-space
+     * cube coordinates around its own pivot without flattening child geometry.
+     */
+    private static void applyBoneHierarchy(MatrixStack matrices, Cosmetic cosmetic,
+                                            String parentUuid, AnimClip clip, float timeSeconds) {
+        if (parentUuid == null || cosmetic.bones == null || cosmetic.bones.isEmpty()) return;
+        java.util.Map<String, cc.npwymetica.cosmetic.ModelBone> byId = new java.util.HashMap<>();
+        for (var bone : cosmetic.bones) if (bone.uuid != null) byId.put(bone.uuid, bone);
+        java.util.List<cc.npwymetica.cosmetic.ModelBone> chain = new java.util.ArrayList<>();
+        java.util.Set<String> visited = new java.util.HashSet<>();
+        String current = parentUuid;
+        while (current != null && visited.add(current)) {
+            var bone = byId.get(current);
+            if (bone == null) break;
+            chain.add(0, bone);
+            current = bone.parentUuid;
+        }
+        for (var bone : chain) {
+            matrices.translate(bone.originX / 16f, bone.originY / 16f, bone.originZ / 16f);
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(bone.rotZ));
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(bone.rotY));
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(bone.rotX));
+            matrices.translate(-bone.originX / 16f, -bone.originY / 16f, -bone.originZ / 16f);
+            if (clip != null) {
+                AnimClip.Sample sample = clip.sampleBone(bone.uuid, timeSeconds);
+                if (sample == null && bone.name != null) sample = clip.sampleBone(bone.name, timeSeconds);
+                if (sample != null) {
+                    matrices.translate(sample.position[0] / 16f, sample.position[1] / 16f, sample.position[2] / 16f);
+                    matrices.translate(bone.originX / 16f, bone.originY / 16f, bone.originZ / 16f);
+                    matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(sample.rotation[2]));
+                    matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(sample.rotation[1]));
+                    matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(sample.rotation[0]));
+                    matrices.scale(sample.scale[0], sample.scale[1], sample.scale[2]);
+                    matrices.translate(-bone.originX / 16f, -bone.originY / 16f, -bone.originZ / 16f);
+                }
+            }
+        }
     }
 
     private static void applyCubeAnimation(MatrixStack matrices,
