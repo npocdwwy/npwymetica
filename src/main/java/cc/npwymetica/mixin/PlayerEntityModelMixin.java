@@ -1,0 +1,68 @@
+package cc.npwymetica.mixin;
+
+import cc.npwymetica.emote.EmoteManager;
+import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(PlayerEntityModel.class)
+public abstract class PlayerEntityModelMixin {
+    @Shadow public ModelPart head;
+    @Shadow public ModelPart body;
+    @Shadow public ModelPart leftArm;
+    @Shadow public ModelPart rightArm;
+    @Shadow public ModelPart leftLeg;
+    @Shadow public ModelPart rightLeg;
+
+    @Inject(method = "setAngles", at = @At("TAIL"))
+    private void npwymetica$applyEmote(PlayerEntityRenderState state, CallbackInfo ci) {
+        EmoteManager.ActiveEmote active = EmoteManager.get(state.id);
+        if (active == null) return;
+        float t = active.elapsedSeconds();
+        float wave = (float) Math.sin(t * 8.0f);
+        switch (active.id()) {
+            case "wave" -> {
+                rightArm.pitch = -2.65f + wave * 0.16f;
+                rightArm.yaw = -0.25f;
+            }
+            case "cheer" -> {
+                leftArm.pitch = -2.8f;
+                rightArm.pitch = -2.8f;
+                leftArm.roll = 0.25f;
+                rightArm.roll = -0.25f;
+            }
+            case "bow" -> {
+                body.pitch = 0.48f;
+                head.pitch = 0.35f;
+                leftArm.pitch = -0.25f;
+                rightArm.pitch = -0.25f;
+            }
+            case "dance" -> {
+                body.yaw = wave * 0.32f;
+                body.roll = wave * 0.12f;
+                leftArm.pitch = -1.7f + wave * 0.3f;
+                rightArm.pitch = -1.7f - wave * 0.3f;
+                leftLeg.yaw = wave * 0.18f;
+                rightLeg.yaw = -wave * 0.18f;
+            }
+            case "point" -> {
+                rightArm.pitch = -1.35f;
+                rightArm.yaw = -0.75f;
+            }
+            case "sit" -> {
+                leftLeg.pitch = -1.35f;
+                rightLeg.pitch = -1.35f;
+                leftLeg.yaw = -0.12f;
+                rightLeg.yaw = 0.12f;
+                body.pitch = 0.12f;
+                leftArm.pitch = -0.2f;
+                rightArm.pitch = -0.2f;
+            }
+        }
+    }
+}
