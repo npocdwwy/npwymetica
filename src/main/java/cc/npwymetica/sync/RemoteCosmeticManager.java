@@ -219,7 +219,20 @@ public final class RemoteCosmeticManager {
     }
 
     private static float number(JsonObject object, String key, float fallback) {
-        return object.has(key) ? object.get(key).getAsFloat() : fallback;
+        if (!object.has(key) || !object.get(key).isJsonPrimitive()
+                || !object.getAsJsonPrimitive(key).isNumber()) return fallback;
+        float value;
+        try {
+            value = object.get(key).getAsFloat();
+        } catch (RuntimeException ignored) {
+            return fallback;
+        }
+        if (!Float.isFinite(value)) return fallback;
+        if (key.startsWith("scale")) return Math.max(0.05f, Math.min(8.0f, value));
+        if (key.startsWith("rot")) return Math.max(-3600.0f, Math.min(3600.0f, value));
+        if ("alpha".equals(key)) return Math.max(0.0f, Math.min(1.0f, value));
+        if ("lodDistance".equals(key)) return Math.max(0.0f, Math.min(512.0f, value));
+        return Math.max(-128.0f, Math.min(128.0f, value));
     }
 
     public static void removeEntity(int entityId) {
@@ -245,6 +258,17 @@ public final class RemoteCosmeticManager {
         PENDING_STATES.clear();
         MODELS.clear();
         TRANSFERS.clear();
+        Path cacheRoot = ModDataPaths.getDataDir().resolve("remote_models");
+        try {
+            if (Files.exists(cacheRoot)) {
+                try (var walk = Files.walk(cacheRoot)) {
+                    for (Path path : walk.sorted(java.util.Comparator.reverseOrder()).toList())
+                        Files.deleteIfExists(path);
+                }
+            }
+        } catch (IOException e) {
+            Npwymetica.LOGGER.warn("Could not clean remote cosmetic cache", e);
+        }
     }
 
     private static final class Transfer {
