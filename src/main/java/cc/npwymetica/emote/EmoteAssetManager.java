@@ -28,6 +28,8 @@ public final class EmoteAssetManager {
     public static synchronized void reload() {
         ASSETS.clear();
         Path dir = ModDataPaths.getEmoteModelsDir();
+        ModDataPaths.getEmoteAnimationsDir();
+        ModDataPaths.getEmoteTexturesDir();
         try (var files = Files.list(dir)) {
             files.filter(Files::isRegularFile)
                     .filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".bbmodel"))
