@@ -1,5 +1,6 @@
 package cc.npwymetica.mixin;
 
+import cc.npwymetica.cosmetic.CosmeticManager;
 import cc.npwymetica.emote.EmoteManager;
 import cc.npwymetica.emote.EmoteAssetManager;
 import java.util.Map;
@@ -16,12 +17,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PlayerEntityModelMixin {
     @Inject(method = "setAngles", at = @At("TAIL"))
     private void npwymetica$applyEmote(PlayerEntityRenderState state, CallbackInfo ci) {
-        EmoteManager.ActiveEmote active = EmoteManager.get(state.id);
+        boolean guiPreview = CosmeticManager.getInstance().isGuiPreviewRendering();
+        EmoteManager.ActiveEmote active = guiPreview
+                ? EmoteManager.getPreview()
+                : EmoteManager.get(state.id);
         if (active == null) return;
 
-        // These parts are public fields inherited from BipedEntityModel.
-        // Access them through the parent type instead of @Shadow: Mixin
-        // cannot resolve inherited fields as shadows on PlayerEntityModel.
         BipedEntityModel<?> model = (BipedEntityModel<?>)(Object)this;
         ModelPart head = model.head;
         ModelPart body = model.body;
