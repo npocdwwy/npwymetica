@@ -22,7 +22,7 @@ public abstract class TitleScreenMixin {
     private void npwymetica$addQuickAccessButtons(CallbackInfo ci) {
         Screen parent = (Screen)(Object)this;
 
-        if (((ScreenAccessor)(Object)this).npwymetica$getWidth() >= 700 && ((ScreenAccessor)(Object)this).npwymetica$getHeight() >= 360) {
+        if (((ScreenAccessor)(Object)this).npwymetica$getWidth() >= 600 && ((ScreenAccessor)(Object)this).npwymetica$getHeight() >= 320) {
             int panelWidth = Math.min(190, Math.max(166, ((ScreenAccessor)(Object)this).npwymetica$getWidth() / 5));
             int panelHeight = Math.min(276, ((ScreenAccessor)(Object)this).npwymetica$getHeight() - 72);
             int panelX = 12;
@@ -62,7 +62,7 @@ public abstract class TitleScreenMixin {
     @Inject(method = "render", at = @At("HEAD"))
     private void npwymetica$renderCharacterCardBackground(DrawContext context, int mouseX, int mouseY,
                                                            float delta, CallbackInfo ci) {
-        if (((ScreenAccessor)(Object)this).npwymetica$getWidth() < 700 || ((ScreenAccessor)(Object)this).npwymetica$getHeight() < 360) return;
+        if (((ScreenAccessor)(Object)this).npwymetica$getWidth() < 600 || ((ScreenAccessor)(Object)this).npwymetica$getHeight() < 320) return;
         int panelWidth = Math.min(190, Math.max(166, ((ScreenAccessor)(Object)this).npwymetica$getWidth() / 5));
         int panelHeight = Math.min(276, ((ScreenAccessor)(Object)this).npwymetica$getHeight() - 72);
         int panelX = 12;
@@ -80,7 +80,7 @@ public abstract class TitleScreenMixin {
     @Inject(method = "render", at = @At("TAIL"))
     private void npwymetica$renderCharacterPreview(DrawContext context, int mouseX, int mouseY,
                                                     float delta, CallbackInfo ci) {
-        if (((ScreenAccessor)(Object)this).npwymetica$getWidth() < 700 || ((ScreenAccessor)(Object)this).npwymetica$getHeight() < 360) return;
+        if (((ScreenAccessor)(Object)this).npwymetica$getWidth() < 600 || ((ScreenAccessor)(Object)this).npwymetica$getHeight() < 320) return;
 
         EmoteManager.setPreview(EmoteManager.getTitleScreenEmote());
 
