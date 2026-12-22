@@ -57,10 +57,6 @@ public final class EmoteScreen extends Screen {
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button -> {
             if (client != null) client.setScreen(new MusicScreen(this));
-        }).dimensions(width - 180, 16, 80, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Background"), button -> {
-            if (client != null) client.setScreen(new BackgroundScreen(this));
         }).dimensions(width - 98, 16, 80, 20).build());
 
         int footerY = height - 28;
@@ -68,6 +64,10 @@ public final class EmoteScreen extends Screen {
             EmoteManager.clearPreview();
             if (client != null) client.setScreen(parent instanceof CosmeticsScreen ? parent : new CosmeticsScreen());
         }).dimensions(18, footerY, 78, 20).build());
+
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Background"), button -> {
+            if (client != null) client.setScreen(new BackgroundScreen(this));
+        }).dimensions(102, footerY, 90, 20).build());
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Reload"), button -> {
             EmoteAssetManager.reload();
             if (client != null) client.setScreen(new EmoteScreen(parent));
