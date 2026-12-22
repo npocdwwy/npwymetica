@@ -186,7 +186,8 @@ public final class BackgroundManager {
         if (client == null) return;
         boolean relevant = client.currentScreen instanceof TitleScreen
                 || client.currentScreen instanceof cc.npwymetica.gui.CosmeticsScreen
-                || client.currentScreen instanceof cc.npwymetica.gui.EmoteScreen;
+                || client.currentScreen instanceof cc.npwymetica.gui.EmoteScreen
+                || client.currentScreen instanceof cc.npwymetica.gui.BackgroundScreen;
         if (!relevant) { stopVideo(); return; }
         if (imageDirectory == null) ensurePaths();
         if (System.currentTimeMillis() >= nextRescanAt) {
@@ -252,10 +253,18 @@ public final class BackgroundManager {
         int desiredHeight = Math.max(1, (int) Math.round(pixelHeight * resolutionScale));
         boolean sizeChanged = desiredWidth != textureWidth || desiredHeight != textureHeight;
         if (sizeChanged) {
-            textureWidth = desiredWidth;
-            textureHeight = desiredHeight;
-            BufferedImage source = useVideo() && decodedFrame.get() != null ? decodedFrame.get() : currentSource;
-            if (source != null) uploadFrame(source);
+            // Do not resize an existing texture from a stale image while video is
+            // selected but its decoder has not produced a frame yet. Keep the old
+            // dimensions until a valid source is available.
+            BufferedImage source = useVideo() ? decodedFrame.get() : currentSource;
+            if (source != null || texture == null) {
+                textureWidth = desiredWidth;
+                textureHeight = desiredHeight;
+                if (source != null) {
+                    uploadFrame(source);
+                    if (useVideo()) uploadedFrameVersion = frameVersion;
+                }
+            }
         }
 
         if (texture == null && !useVideo() && !images.isEmpty()) {
