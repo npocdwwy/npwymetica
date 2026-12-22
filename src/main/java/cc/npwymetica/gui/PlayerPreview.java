@@ -35,6 +35,58 @@ public final class PlayerPreview {
         }
     }
 
+    /** Render the logged-in profile on the title screen, where no ClientPlayerEntity exists. */
+    public static void drawTitleScreen(DrawContext context, int x1, int y1, int x2, int y2,
+                                       int size, float tickDelta) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null) return;
+
+        net.minecraft.client.render.entity.state.PlayerEntityRenderState state =
+                new net.minecraft.client.render.entity.state.PlayerEntityRenderState();
+        var session = client.getSession();
+        java.util.UUID uuid = session.getUuidOrNull();
+        if (uuid == null) uuid = java.util.UUID.nameUUIDFromBytes(
+                session.getUsername().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        com.mojang.authlib.GameProfile profile = new com.mojang.authlib.GameProfile(uuid, session.getUsername());
+        try {
+            state.skinTextures = client.getSkinProvider().supplySkinTextures(profile, true).get();
+        } catch (RuntimeException ignored) {
+            state.skinTextures = net.minecraft.client.util.DefaultSkinHelper.getSteve();
+        }
+
+        state.entityType = net.minecraft.entity.EntityType.PLAYER;
+        state.id = uuid.hashCode();
+        state.playerName = net.minecraft.text.Text.literal(session.getUsername());
+        state.displayName = state.playerName;
+        state.age = (System.currentTimeMillis() % 86_400_000L) / 50.0f;
+        state.height = 1.8f;
+        state.width = 0.6f;
+        state.standingEyeHeight = 1.62f;
+        state.shadowRadius = 0.5f;
+        state.bodyYaw = 180.0f;
+        state.relativeHeadYaw = -12.0f;
+        state.pitch = 0.0f;
+        state.squaredDistanceToCamera = 0.0;
+        state.light = 0x00F000F0;
+        state.hatVisible = true;
+        state.jacketVisible = true;
+        state.leftSleeveVisible = true;
+        state.rightSleeveVisible = true;
+        state.leftPantsLegVisible = true;
+        state.rightPantsLegVisible = true;
+        state.capeVisible = true;
+
+        org.joml.Quaternionf rotation = new org.joml.Quaternionf().rotateZ((float) Math.PI);
+        org.joml.Vector3f translation = new org.joml.Vector3f(0.0f, 0.9f, 0.0f);
+        var manager = cc.npwymetica.cosmetic.CosmeticManager.getInstance();
+        manager.setGuiPreviewRendering(true);
+        try {
+            context.addEntity(state, size, translation, rotation, null, x1, y1, x2, y2);
+        } finally {
+            manager.setGuiPreviewRendering(false);
+        }
+    }
+
     /** Draw one selected accessory without the player body or other equipped cosmetics. */
     public static void drawCosmeticOnly(DrawContext context, int x1, int y1, int x2, int y2,
                                         int size, float mouseX, float mouseY, float tickDelta,
