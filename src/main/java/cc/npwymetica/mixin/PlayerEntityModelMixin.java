@@ -1,6 +1,8 @@
 package cc.npwymetica.mixin;
 
 import cc.npwymetica.emote.EmoteManager;
+import cc.npwymetica.emote.EmoteAssetManager;
+import java.util.Map;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
@@ -24,6 +26,10 @@ public abstract class PlayerEntityModelMixin {
         EmoteManager.ActiveEmote active = EmoteManager.get(state.id);
         if (active == null) return;
         float t = active.elapsedSeconds();
+        if (EmoteAssetManager.apply(active.id(), t, Map.of(
+                "head", head, "body", body,
+                "leftarm", leftArm, "rightarm", rightArm,
+                "leftleg", leftLeg, "rightleg", rightLeg))) return;
         float wave = (float) Math.sin(t * 8.0f);
         switch (active.id()) {
             case "wave" -> {
