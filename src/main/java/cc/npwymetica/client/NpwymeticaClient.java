@@ -30,8 +30,6 @@ public class NpwymeticaClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Npwymetica.LOGGER.info("Initializing Npwymetica client...");
-        CosmeticManager.getInstance().loadCosmetics();
-        EmoteAssetManager.reload();
 
         ClientPlayNetworking.registerGlobalReceiver(EmotePayload.ID, (payload, context) -> {
             if ("stop".equals(payload.emoteId())) EmoteManager.stop(payload.entityId());
@@ -62,7 +60,15 @@ public class NpwymeticaClient implements ClientModInitializer {
             RemoteCosmeticManager.clear();
         });
 
+        final boolean[] assetsLoaded = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            // GPU texture registration must wait until Minecraft has initialized
+            // its render backend and texture manager.
+            if (!assetsLoaded[0]) {
+                CosmeticManager.getInstance().loadCosmetics();
+                EmoteAssetManager.reload();
+                assetsLoaded[0] = true;
+            }
             CosmeticManager.getInstance().tickSync();
             CosmeticSyncManager.tick();
             while (openMenuKey.wasPressed()) if (client.player != null) client.setScreen(new CosmeticsScreen());
