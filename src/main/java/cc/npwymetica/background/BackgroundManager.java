@@ -3,7 +3,7 @@ package cc.npwymetica.background;
 import cc.npwymetica.Npwymetica;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.mojang.blaze3d.pipeline.RenderPipelines;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.TitleScreen;
@@ -11,7 +11,7 @@ import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.util.Identifier;
 import org.jcodec.api.FrameGrab;
-import org.jcodec.api.awt.AWTUtil;
+import org.jcodec.scale.AWTUtil;
 import org.jcodec.common.io.NIOUtils;
 import org.jcodec.common.io.SeekableByteChannel;
 
