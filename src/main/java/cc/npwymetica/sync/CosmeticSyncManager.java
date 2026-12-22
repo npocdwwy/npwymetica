@@ -70,12 +70,14 @@ public final class CosmeticSyncManager {
 
     public static void onJoin() {
         SENT_MODELS.clear();
+        OUTGOING.clear(); queuedTotal = 0; queuedSent = 0; transferStatus = "";
         lastState = null;
         syncNow(true);
     }
 
     public static void onDisconnect() {
         SENT_MODELS.clear();
+        OUTGOING.clear(); queuedTotal = 0; queuedSent = 0; transferStatus = "";
         lastState = null;
         RemoteCosmeticManager.clear();
     }
