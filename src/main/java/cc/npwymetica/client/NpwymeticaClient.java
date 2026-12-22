@@ -3,6 +3,7 @@ package cc.npwymetica.client;
 import cc.npwymetica.Npwymetica;
 import cc.npwymetica.cosmetic.CosmeticManager;
 import cc.npwymetica.emote.EmoteManager;
+import cc.npwymetica.emote.EmoteAssetManager;
 import cc.npwymetica.emote.EmotePayload;
 import cc.npwymetica.gui.CosmeticsScreen;
 import cc.npwymetica.gui.EmoteScreen;
@@ -30,6 +31,7 @@ public class NpwymeticaClient implements ClientModInitializer {
     public void onInitializeClient() {
         Npwymetica.LOGGER.info("Initializing Npwymetica client...");
         CosmeticManager.getInstance().loadCosmetics();
+        EmoteAssetManager.reload();
 
         ClientPlayNetworking.registerGlobalReceiver(EmotePayload.ID, (payload, context) -> {
             if ("stop".equals(payload.emoteId())) EmoteManager.stop(payload.entityId());
