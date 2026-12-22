@@ -208,11 +208,10 @@ public final class BackgroundManager {
 
     public void tick(MinecraftClient client) {
         if (client == null) return;
-        boolean relevant = client.currentScreen instanceof TitleScreen
-                || client.currentScreen instanceof cc.npwymetica.gui.CosmeticsScreen
-                || client.currentScreen instanceof cc.npwymetica.gui.EmoteScreen
-                || client.currentScreen instanceof cc.npwymetica.gui.BackgroundScreen;
-        if (!relevant) { stopVideo(); return; }
+        // Keep background media active on GUI screens, including Create World,
+        // world-selection, options and other vanilla/mod screens. Do not render
+        // backgrounds over the in-world HUD.
+        if (client.currentScreen == null) { stopVideo(); return; }
         if (imageDirectory == null) ensurePaths();
         if (useVideo() && !videos.isEmpty()) {
             if (videoEnded.getAndSet(false)) {
