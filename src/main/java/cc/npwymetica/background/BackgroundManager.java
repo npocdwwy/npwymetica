@@ -47,6 +47,7 @@ public final class BackgroundManager {
     private Path currentVideo;
     private NativeImageBackedTexture texture;
     private BufferedImage currentSource;
+    private boolean textureReady;
     private int textureWidth;
     private int textureHeight;
     private List<Path> images = List.of();
@@ -237,9 +238,8 @@ public final class BackgroundManager {
     }
 
     private boolean useVideo() {
-        if ("VIDEOS".equals(mode)) return true;
-        if ("IMAGES".equals(mode)) return false;
-        return !videos.isEmpty();
+        // An empty video folder must not suppress the image fallback.
+        return !videos.isEmpty() && !"IMAGES".equals(mode);
     }
 
     public void draw(DrawContext context, int width, int height) {
@@ -277,7 +277,7 @@ public final class BackgroundManager {
             uploadFrame(decodedFrame.get());
             uploadedFrameVersion = frameVersion;
         }
-        if (texture == null) return;
+        if (texture == null || !textureReady) return;
         context.drawTexture(RenderPipelines.GUI_TEXTURED, TEXTURE_ID, 0, 0, 0.0f, 0.0f, width, height, textureWidth, textureHeight);
         int alpha = Math.round(darken * 255.0f);
         if (alpha > 0) context.fill(0, 0, width, height, alpha << 24);
@@ -340,6 +340,7 @@ public final class BackgroundManager {
             texture.upload();
             if (previous != null) previous.close();
         }
+        textureReady = true;
     }
 
     private synchronized void startVideo() {
@@ -401,6 +402,9 @@ public final class BackgroundManager {
         uploadedFrameVersion = -1;
         if (videoThread != null) { videoThread.interrupt(); videoThread = null; }
         currentVideo = null;
+        if (texture != null && (uploadedFrameVersion >= 0 || decodedFrame.get() != null)) {
+            textureReady = false;
+        }
     }
 
     public List<String> getImages() { refreshFiles(); return images.stream().map(p -> p.getFileName().toString()).toList(); }
@@ -409,7 +413,18 @@ public final class BackgroundManager {
     public String getImagePlayback() { return imagePlayback; }
     public String getVideoPlayback() { return videoPlayback; }
     public boolean isInPlaylist(boolean video, String name) { return (video ? videoPlaylist : imagePlaylist).contains(name); }
-    public void setMode(String value) { mode = value; saveConfig(); }
+    public void setMode(String value) {
+        if (!List.of("AUTO", "IMAGES", "VIDEOS").contains(value)) return;
+        if (!mode.equals(value)) {
+            mode = value;
+            currentSource = null;
+            textureReady = false;
+            nextImageAt = 0;
+            videoIndex = -1;
+            stopVideo();
+        }
+        saveConfig();
+    }
     public void setPlayback(boolean video, String value) {
         if (video) { videoPlayback = value; videoIndex = -1; stopVideo(); }
         else { imagePlayback = value; imageIndex = -1; nextImageAt = 0; }
@@ -432,5 +447,7 @@ public final class BackgroundManager {
         stopVideo();
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null && texture != null) { client.getTextureManager().destroyTexture(TEXTURE_ID); texture = null; }
+        textureReady = false;
+        currentSource = null;
     }
 }
