@@ -48,12 +48,14 @@ public final class CosmeticFeatureRenderer
                        float limbAngle,
                        float limbDistance) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null) return;
-
-        boolean localPlayer = client.player.getId() == state.id;
         CosmeticManager manager = CosmeticManager.getInstance();
+        boolean guiPreview = manager.isGuiPreviewRendering();
+        if (client.player == null && !guiPreview) return;
+
+        boolean localPlayer = guiPreview || client.player.getId() == state.id;
         boolean playerInvisible = state.invisible;
-        boolean firstPersonSelf = localPlayer && client.options.getPerspective().isFirstPerson();
+        boolean firstPersonSelf = !guiPreview && localPlayer
+                && client.options.getPerspective().isFirstPerson();
         float timeSeconds = client.world != null
                 ? (client.world.getTime() + (state.age % 1.0f)) / 20.0f
                 : state.age / 20.0f;
