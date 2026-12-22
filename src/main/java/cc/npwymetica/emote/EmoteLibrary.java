@@ -24,6 +24,6 @@ public final class EmoteLibrary {
         return result;
     }
     public static boolean isValid(String id) {
-        return id != null && (IDS.contains(id) || EmoteAssetManager.contains(id));
+        return id != null && (IDS.contains(id) || id.matches("custom_[a-z0-9_-]{1,57}"));
     }
 }
