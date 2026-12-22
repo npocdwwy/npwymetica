@@ -51,6 +51,11 @@ public final class PlayerPreview {
         try {
             state.skinTextures = client.getSkinProvider().supplySkinTextures(profile, true).get();
         } catch (RuntimeException ignored) {
+            state.skinTextures = null;
+        }
+        // Some launchers or offline sessions can return no skin without throwing.
+        // Always provide a valid default so the player render state is drawable.
+        if (state.skinTextures == null) {
             state.skinTextures = net.minecraft.client.util.DefaultSkinHelper.getSteve();
         }
 
