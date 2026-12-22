@@ -58,16 +58,6 @@ public abstract class TitleScreenMixin {
         }
     }
 
-    @Inject(method = "renderBackground", at = @At("TAIL"))
-    private void npwymetica$renderCustomBackground(DrawContext context, int mouseX, int mouseY,
-                                                   float deltaTicks, CallbackInfo ci) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client != null) {
-            BackgroundManager.getInstance().draw(context,
-                    client.getWindow().getScaledWidth(), client.getWindow().getScaledHeight());
-        }
-    }
-
     @Inject(method = "render", at = @At("HEAD"))
     private void npwymetica$renderCharacterCardBackground(DrawContext context, int mouseX, int mouseY,
                                                            float delta, CallbackInfo ci) {
