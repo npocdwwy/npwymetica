@@ -51,8 +51,8 @@ public class CosmeticsScreen extends Screen {
         // Compact layouts reserve a narrow right-hand preview rail.
         showPreview = true;
         compactLayout = this.width < 800;
-        rowHeight = compactLayout ? 60 : 66;
         listWidth = Math.max(120, this.width - (compactLayout ? 152 : 310));
+        rowHeight = compactLayout ? (listWidth < 260 ? 82 : 60) : 66;
 
         searchBox = new TextFieldWidget(this.textRenderer, 20, 34,
                 compactLayout ? 140 : 160, 18, Text.literal("Search"));
@@ -211,11 +211,22 @@ public class CosmeticsScreen extends Screen {
                 ? new String[]{"Pos", "Anim", "Copy", "Paste", "View"}
                 : new String[]{"View"};
         int gap = 4;
-        int buttonWidth = Math.max(44, (listWidth - gap * (actions.length - 1)) / actions.length);
+        boolean splitActions = equipped && listWidth < 260;
+        int firstRowCount = splitActions ? 3 : actions.length;
+        int firstRowWidth = splitActions
+                ? Math.max(1, (listWidth - gap * 2) / firstRowCount)
+                : Math.max(1, (listWidth - gap * (actions.length - 1)) / actions.length);
         int x = listX;
 
-        for (String action : actions) {
+        for (int i = 0; i < actions.length; i++) {
+            String action = actions[i];
             final String currentAction = action;
+            boolean secondRow = splitActions && i >= firstRowCount;
+            if (secondRow && i == firstRowCount) x = listX;
+            int buttonWidth = splitActions
+                    ? (secondRow ? Math.max(1, (listWidth - gap) / 2) : firstRowWidth)
+                    : firstRowWidth;
+            int buttonY = splitActions && secondRow ? y + 48 : y + 28;
             this.addDrawableChild(ButtonWidget.builder(Text.literal(action), btn -> {
                 switch (currentAction) {
                     case "Pos" -> openTransform(id);
@@ -244,7 +255,7 @@ public class CosmeticsScreen extends Screen {
                         status("Preview: " + label.replace("[E] ", ""));
                     }
                 }
-            }).dimensions(x, y + 28, buttonWidth, 18).build());
+            }).dimensions(x, buttonY, buttonWidth, splitActions ? 16 : 18).build());
             x += buttonWidth + gap;
         }
     }
