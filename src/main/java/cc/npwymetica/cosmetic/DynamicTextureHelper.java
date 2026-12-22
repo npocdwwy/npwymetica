@@ -8,6 +8,7 @@ import net.minecraft.util.Identifier;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.DataInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -89,8 +90,31 @@ public final class DynamicTextureHelper {
     private static void registerNative(Identifier id, Path pngPath) throws IOException {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null) throw new IllegalStateException("MinecraftClient not ready");
+        long fileSize = Files.size(pngPath);
+        if (fileSize < 24 || fileSize > 8L * 1024 * 1024)
+            throw new IOException("Texture file size is outside the allowed range");
+        try (DataInputStream header = new DataInputStream(Files.newInputStream(pngPath))) {
+            byte[] signature = new byte[8];
+            header.readFully(signature);
+            byte[] expected = {(byte) 137, 80, 78, 71, 13, 10, 26, 10};
+            if (!java.util.Arrays.equals(signature, expected)) throw new IOException("Texture is not a PNG");
+            int ihdrLength = header.readInt();
+            byte[] ihdr = new byte[4];
+            header.readFully(ihdr);
+            if (ihdrLength != 13 || !java.util.Arrays.equals(ihdr, new byte[]{'I','H','D','R'}))
+                throw new IOException("Invalid PNG header");
+            int width = header.readInt();
+            int height = header.readInt();
+            if (width < 1 || height < 1 || width > 2048 || height > 2048
+                    || (long) width * height > 4_194_304L)
+                throw new IOException("Texture dimensions exceed the 2048x2048 limit");
+        }
         try (InputStream in = Files.newInputStream(pngPath)) {
             NativeImage image = NativeImage.read(in);
+            if (image.getWidth() > 2048 || image.getHeight() > 2048) {
+                image.close();
+                throw new IOException("Decoded texture dimensions exceed the allowed range");
+            }
             NativeImageBackedTexture texture = new NativeImageBackedTexture(
                     () -> "Npwymetica texture " + id,
                     image
