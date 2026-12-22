@@ -20,6 +20,11 @@ public abstract class PlayerEntityModelMixin {
         CosmeticManager cosmeticManager = CosmeticManager.getInstance();
         boolean guiPreview = cosmeticManager.isGuiPreviewRendering();
         BipedEntityModel<?> previewModel = (BipedEntityModel<?>)(Object)this;
+        Map<String, ModelPart> playerParts = Map.of(
+                "head", previewModel.head, "body", previewModel.body,
+                "leftarm", previewModel.leftArm, "rightarm", previewModel.rightArm,
+                "leftleg", previewModel.leftLeg, "rightleg", previewModel.rightLeg);
+        EmoteAssetManager.reset(playerParts);
         // Cosmetic-only thumbnails hide the vanilla body for one render. Always
         // restore visibility on the next model update, including after leaving
         // the cosmetics screen, otherwise head/body/legs can stay invisible.
@@ -43,19 +48,8 @@ public abstract class PlayerEntityModelMixin {
                 : EmoteManager.get(state.id);
         if (active == null) return;
 
-        BipedEntityModel<?> model = (BipedEntityModel<?>)(Object)this;
-        ModelPart head = model.head;
-        ModelPart body = model.body;
-        ModelPart leftArm = model.leftArm;
-        ModelPart rightArm = model.rightArm;
-        ModelPart leftLeg = model.leftLeg;
-        ModelPart rightLeg = model.rightLeg;
-
         float t = active.elapsedSeconds();
-        if (EmoteAssetManager.apply(active.id(), t, Map.of(
-                "head", head, "body", body,
-                "leftarm", leftArm, "rightarm", rightArm,
-                "leftleg", leftLeg, "rightleg", rightLeg))) return;
+        if (EmoteAssetManager.apply(active.id(), t, playerParts)) return;
         float wave = (float) Math.sin(t * 8.0f);
         switch (active.id()) {
             case "wave" -> {
