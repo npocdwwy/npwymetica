@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.Map;
 
 /**
@@ -254,6 +255,15 @@ public final class BlockbenchModelLoader {
             }
         }
 
+        // Preserve Blockbench outliner groups and associate each cube with its parent bone.
+        if (root.has("outliner") && root.get("outliner").isJsonArray()) {
+            Map<String, String> elementParents = new HashMap<>();
+            parseOutliner(root.getAsJsonArray("outliner"), null, elementParents, cos.bones);
+            for (ModelCube cube : cos.cubes) {
+                if (cube.uuid != null) cube.parentUuid = elementParents.get(cube.uuid);
+            }
+        }
+
         // Animations
         if (root.has("animations") && root.get("animations").isJsonArray()) {
             for (JsonElement animEl : root.getAsJsonArray("animations")) {
@@ -277,6 +287,43 @@ public final class BlockbenchModelLoader {
         Npwymetica.LOGGER.info("Loaded Blockbench model '{}' with {} cubes, {} animations ({}x{}), perFaceUV={}",
                 cos.name, cos.cubes.size(), cos.animations.size(), texW, texH, cos.hasPerFaceUV);
         return cos;
+    }
+
+    private static void parseOutliner(JsonArray entries, String parentUuid,
+                                      Map<String, String> elementParents,
+                                      java.util.List<ModelBone> bones) {
+        for (JsonElement entry : entries) {
+            if (entry.isJsonPrimitive()) {
+                elementParents.put(entry.getAsString(), parentUuid);
+                continue;
+            }
+            if (!entry.isJsonObject()) continue;
+            JsonObject group = entry.getAsJsonObject();
+            if (!group.has("children") || !group.get("children").isJsonArray()) continue;
+            ModelBone bone = new ModelBone();
+            bone.uuid = group.has("uuid") ? group.get("uuid").getAsString() : null;
+            bone.name = group.has("name") ? group.get("name").getAsString() : bone.uuid;
+            bone.parentUuid = parentUuid;
+            if (group.has("origin") && group.get("origin").isJsonArray()) {
+                JsonArray o = group.getAsJsonArray("origin");
+                if (o.size() >= 3) {
+                    bone.originX = o.get(0).getAsFloat();
+                    bone.originY = o.get(1).getAsFloat();
+                    bone.originZ = o.get(2).getAsFloat();
+                }
+            }
+            if (group.has("rotation") && group.get("rotation").isJsonArray()) {
+                JsonArray r = group.getAsJsonArray("rotation");
+                if (r.size() >= 3) {
+                    bone.rotX = r.get(0).getAsFloat();
+                    bone.rotY = r.get(1).getAsFloat();
+                    bone.rotZ = r.get(2).getAsFloat();
+                }
+            }
+            if (bone.uuid != null) bones.add(bone);
+            parseOutliner(group.getAsJsonArray("children"),
+                    bone.uuid != null ? bone.uuid : parentUuid, elementParents, bones);
+        }
     }
 
     private static AnimClip parseAnimation(JsonObject anim) {
