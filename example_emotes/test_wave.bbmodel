@@ -1,0 +1,70 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "free",
+    "box_uv": true
+  },
+  "name": "Npwymetica Test Wave",
+  "resolution": {
+    "width": 64,
+    "height": 64
+  },
+  "elements": [],
+  "outliner": [
+    {
+      "name": "right_arm",
+      "uuid": "7b6f4e0a-2c3d-4a91-9e52-1d8a6c0f3b71",
+      "origin": [0, 0, 0],
+      "children": []
+    }
+  ],
+  "textures": [],
+  "animations": [
+    {
+      "name": "Wave Test",
+      "uuid": "2f8b1d7c-6a4e-4c90-a135-9b2e7d4f6083",
+      "loop": "loop",
+      "length": 1.2,
+      "snapping": 24,
+      "override": false,
+      "animators": {
+        "7b6f4e0a-2c3d-4a91-9e52-1d8a6c0f3b71": {
+          "name": "right_arm",
+          "type": "bone",
+          "keyframes": [
+            {
+              "channel": "rotation",
+              "time": 0,
+              "interpolation": "linear",
+              "data_points": [{"x": -95, "y": 0, "z": -18}]
+            },
+            {
+              "channel": "rotation",
+              "time": 0.3,
+              "interpolation": "linear",
+              "data_points": [{"x": -95, "y": 0, "z": 18}]
+            },
+            {
+              "channel": "rotation",
+              "time": 0.6,
+              "interpolation": "linear",
+              "data_points": [{"x": -95, "y": 0, "z": -18}]
+            },
+            {
+              "channel": "rotation",
+              "time": 0.9,
+              "interpolation": "linear",
+              "data_points": [{"x": -95, "y": 0, "z": 18}]
+            },
+            {
+              "channel": "rotation",
+              "time": 1.2,
+              "interpolation": "linear",
+              "data_points": [{"x": -95, "y": 0, "z": -18}]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
