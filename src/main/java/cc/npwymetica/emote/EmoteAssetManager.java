@@ -53,7 +53,7 @@ public final class EmoteAssetManager {
         for (AnimClip clip : model.animations) {
             if (clip == null || clip.name == null || clip.name.isBlank()) continue;
             String safeClip = clip.name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "_");
-            String stableSuffix = Integer.toHexString((base + "\u0000" + clip.name).hashCode());
+            String stableSuffix = Integer.toHexString((base + "|" + clip.name).hashCode());
             String id = "custom_" + safeBase + "_" + safeClip;
             if (id.length() > 54) id = id.substring(0, 54);
             id = id + "_" + stableSuffix;
