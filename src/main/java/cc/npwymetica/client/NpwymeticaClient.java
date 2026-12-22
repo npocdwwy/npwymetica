@@ -45,7 +45,10 @@ public class NpwymeticaClient implements ClientModInitializer {
                 CosmeticSyncManager.syncNow(true));
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> CosmeticSyncManager.onJoin());
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> CosmeticSyncManager.onDisconnect());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            CosmeticSyncManager.onDisconnect();
+            EmoteManager.clear();
+        });
 
         KeyBinding.Category category = KeyBinding.Category.create(Identifier.of(Npwymetica.MOD_ID, "main"));
         openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
