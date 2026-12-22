@@ -16,6 +16,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class Npwymetica implements ModInitializer {
+    private static final java.util.Map<java.util.UUID, RateWindow> COSMETIC_RATE = new java.util.HashMap<>();
+    private static final long RATE_WINDOW_MS = 10_000L;
+    private static final long MAX_BYTES_PER_WINDOW = 2L * 1024 * 1024;
+    private static final class RateWindow {
+        long startedAt;
+        long bytes;
+        RateWindow(long now) { startedAt = now; }
+    }
     public static final String MOD_ID = "npwymetica";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
@@ -48,8 +56,7 @@ public class Npwymetica implements ModInitializer {
                 if (!state.isJsonArray() || state.getAsJsonArray().size() > 16) return;
             } catch (Exception ignored) { return; }
             CosmeticStatePayload update = new CosmeticStatePayload(sender.getId(), payload.stateJson());
-            for (ServerPlayerEntity viewer : context.server().getPlayerManager().getPlayerList())
-                if (viewer != sender) ServerPlayNetworking.send(viewer, update);
+            for (ServerPlayerEntity viewer : PlayerLookup.tracking(sender)) ServerPlayNetworking.send(viewer, update);
         });
 
         ServerPlayNetworking.registerGlobalReceiver(CosmeticModelChunkPayload.ID, (payload, context) -> {
@@ -62,8 +69,17 @@ public class Npwymetica implements ModInitializer {
                     || payload.chunkCount() > 256 || payload.chunkIndex() < 0
                     || payload.chunkIndex() >= payload.chunkCount() || payload.data() == null
                     || payload.data().length() > 12000) return;
-            for (ServerPlayerEntity viewer : context.server().getPlayerManager().getPlayerList())
-                if (viewer != sender) ServerPlayNetworking.send(viewer, payload);
+            long now = System.currentTimeMillis();
+            RateWindow window = COSMETIC_RATE.computeIfAbsent(sender.getUuid(), ignored -> new RateWindow(now));
+            if (now - window.startedAt >= RATE_WINDOW_MS) {
+                window.startedAt = now;
+                window.bytes = 0;
+            }
+            long incomingBytes = payload.data().length();
+            if (window.bytes + incomingBytes > MAX_BYTES_PER_WINDOW) return;
+            window.bytes += incomingBytes;
+            for (ServerPlayerEntity viewer : PlayerLookup.tracking(sender))
+                ServerPlayNetworking.send(viewer, payload);
         });
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
@@ -74,6 +90,7 @@ public class Npwymetica implements ModInitializer {
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             int entityId = handler.player.getId();
+            COSMETIC_RATE.remove(handler.player.getUuid());
             CosmeticStatePayload clear = new CosmeticStatePayload(entityId, "[]");
             EmotePayload stop = new EmotePayload(entityId, "stop");
             for (ServerPlayerEntity viewer : server.getPlayerManager().getPlayerList()) {
