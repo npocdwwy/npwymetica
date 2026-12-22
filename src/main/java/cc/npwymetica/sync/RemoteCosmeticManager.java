@@ -112,17 +112,19 @@ public final class RemoteCosmeticManager {
     private static void installBundle(int entityId, String transferId, byte[] bundle) {
         Path root = ModDataPaths.getDataDir().resolve("remote_models")
                 .resolve(Integer.toString(entityId)).resolve(transferId);
+        boolean installed = false;
         try {
             Files.createDirectories(root);
             Path modelPath = null;
             int entries = 0;
             int totalBytes = 0;
+            java.util.Set<String> entryNames = new java.util.HashSet<>();
             try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(bundle))) {
                 ZipEntry entry;
                 while ((entry = zip.getNextEntry()) != null) {
                     if (++entries > 8 || entry.isDirectory()) return;
                     String name = entry.getName();
-                    if (name.contains("/") || name.contains("\\") || name.contains("..")) return;
+                    if (!entryNames.add(name) || name.contains("/") || name.contains("\\") || name.contains("..")) return;
                     String lower = name.toLowerCase(java.util.Locale.ROOT);
                     if (!(lower.endsWith(".bbmodel") || lower.endsWith(".json") || lower.endsWith(".png"))) return;
                     byte[] bytes = readLimited(zip, MAX_BUNDLE_BYTES);
@@ -150,10 +152,26 @@ public final class RemoteCosmeticManager {
             cosmetic.id = transferId;
             cosmetic.recomputePerFaceFlag();
             MODELS.computeIfAbsent(entityId, ignored -> new ConcurrentHashMap<>()).put(transferId, cosmetic);
+            installed = true;
             applyPendingState(entityId);
             Npwymetica.LOGGER.info("Received shared cosmetic '{}' from entity {}", cosmetic.name, entityId);
         } catch (Exception e) {
             Npwymetica.LOGGER.warn("Could not install shared cosmetic from entity {}", entityId, e);
+        } finally {
+            if (!installed) deleteTree(root);
+        }
+    }
+
+    private static void deleteTree(Path root) {
+        try {
+            if (Files.exists(root)) {
+                try (var walk = Files.walk(root)) {
+                    for (Path path : walk.sorted(java.util.Comparator.reverseOrder()).toList())
+                        Files.deleteIfExists(path);
+                }
+            }
+        } catch (IOException e) {
+            Npwymetica.LOGGER.warn("Could not remove incomplete remote model cache {}", root, e);
         }
     }
 
