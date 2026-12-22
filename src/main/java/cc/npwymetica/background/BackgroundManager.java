@@ -395,6 +395,9 @@ public final class BackgroundManager {
     }
 
     private synchronized void stopVideo() {
+        // Capture this before clearing the decoder state. Otherwise the old
+        // video frame remains marked as ready after the decoder is stopped.
+        boolean hadVideoFrame = uploadedFrameVersion >= 0 || decodedFrame.get() != null;
         videoGeneration++;
         videoRunning.set(false);
         videoEnded.set(false);
@@ -402,9 +405,7 @@ public final class BackgroundManager {
         uploadedFrameVersion = -1;
         if (videoThread != null) { videoThread.interrupt(); videoThread = null; }
         currentVideo = null;
-        if (texture != null && (uploadedFrameVersion >= 0 || decodedFrame.get() != null)) {
-            textureReady = false;
-        }
+        if (hadVideoFrame) textureReady = false;
     }
 
     public List<String> getImages() { refreshFiles(); return images.stream().map(p -> p.getFileName().toString()).toList(); }
