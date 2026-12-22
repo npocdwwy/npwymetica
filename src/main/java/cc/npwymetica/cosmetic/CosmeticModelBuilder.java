@@ -111,36 +111,40 @@ public final class CosmeticModelBuilder {
         try { return parent.getChild(name); } catch (RuntimeException ignored) { return null; }
     }
 
-    private static ModelPart resolveBone(ModelPart root, Cosmetic cosmetic, String uuid) {
-        if (cosmetic.bones == null) return null;
-        Map<String, ModelPart> resolved = new HashMap<>();
-        for (int i = 0; i < cosmetic.bones.size(); i++) {
-            ModelBone bone = cosmetic.bones.get(i);
-            if (bone.uuid == null) continue;
-            ModelPart parent = bone.parentUuid == null ? root : resolved.get(bone.parentUuid);
-            ModelPart part = child(parent, bonePartName(bone, i));
-            if (part != null) resolved.put(bone.uuid, part);
-        }
-        return resolved.get(uuid);
-    }
-
     public static Map<ModelPart, float[]> applyBoneAnimation(ModelPart root, Cosmetic cosmetic,
                                                                AnimClip clip, float timeSeconds) {
         Map<ModelPart, float[]> backup = new HashMap<>();
         if (clip == null || root == null) return backup;
         Map<String, AnimClip.Sample> samples = clip.sampleAll(timeSeconds);
+        Map<String, ModelPart> resolvedBones = new HashMap<>();
         if (cosmetic.bones != null) {
+            // Resolve the hierarchy once per render instead of rebuilding it for
+            // every bone and cube (which becomes quadratic for large models).
+            int remaining = cosmetic.bones.size();
+            for (int pass = 0; pass <= cosmetic.bones.size() && remaining > 0; pass++) {
+                for (int i = 0; i < cosmetic.bones.size(); i++) {
+                    ModelBone bone = cosmetic.bones.get(i);
+                    if (bone.uuid == null || resolvedBones.containsKey(bone.uuid)) continue;
+                    ModelPart parent = bone.parentUuid == null ? root : resolvedBones.get(bone.parentUuid);
+                    if (parent == null) continue;
+                    ModelPart part = child(parent, bonePartName(bone, i));
+                    if (part != null) {
+                        resolvedBones.put(bone.uuid, part);
+                        remaining--;
+                    }
+                }
+            }
             for (ModelBone bone : cosmetic.bones) {
                 if (bone.uuid == null) continue;
                 AnimClip.Sample sample = samples.get(bone.uuid);
                 if (sample == null && bone.name != null) sample = samples.get(bone.name);
-                ModelPart part = resolveBone(root, cosmetic, bone.uuid);
-                applySample(part, sample, backup);
+                applySample(resolvedBones.get(bone.uuid), sample, backup);
             }
         }
         for (int i = 0; i < cosmetic.cubes.size(); i++) {
             ModelCube cube = cosmetic.cubes.get(i);
-            ModelPart parent = cube.parentUuid == null ? root : resolveBone(root, cosmetic, cube.parentUuid);
+            ModelPart parent = cube.parentUuid == null ? root : resolvedBones.get(cube.parentUuid);
+            if (parent == null) parent = root;
             ModelPart part = child(parent, partName(cube, i));
             AnimClip.Sample sample = cube.uuid == null ? null : samples.get(cube.uuid);
             if (sample == null && cube.name != null) sample = samples.get(cube.name);
