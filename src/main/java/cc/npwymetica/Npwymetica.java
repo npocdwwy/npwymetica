@@ -55,7 +55,7 @@ public class Npwymetica implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(CosmeticModelChunkPayload.ID, (payload, context) -> {
             ServerPlayerEntity sender = context.player();
             if (payload.entityId() != sender.getId() || payload.transferId() == null
-                    || !payload.transferId().startsWith("remote_" + sender.getId() + "_")
+                    || !payload.transferId().matches("remote_" + sender.getId() + "_[a-zA-Z0-9_-]{1,64}")
                     || payload.transferId().length() > 128 || payload.chunkCount() < 1
                     || payload.chunkCount() > 256 || payload.chunkIndex() < 0
                     || payload.chunkIndex() >= payload.chunkCount() || payload.data() == null

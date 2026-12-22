@@ -89,6 +89,7 @@ public final class CosmeticSyncManager {
 
         CosmeticManager manager = CosmeticManager.getInstance();
         var equipped = manager.getAllEquipped();
+        if (equipped.size() > 16) equipped = equipped.subList(0, 16);
         for (EquippedCosmetic eq : equipped) {
             Cosmetic cosmetic = eq.cosmetic;
             Path source = manager.getSourceFile(cosmetic.id);
@@ -190,7 +191,11 @@ public final class CosmeticSyncManager {
     private static void addReferenced(Set<Path> files, Path parent, String reference) {
         if (reference == null || reference.isBlank() || reference.startsWith("data:") || reference.contains(":")) return;
         Path leaf = Path.of(reference).getFileName();
-        if (leaf != null) addIfFile(files, parent.resolve(leaf.toString()), parent);
+        if (leaf != null) {
+            String name = leaf.toString();
+            if (!name.toLowerCase(java.util.Locale.ROOT).endsWith(".png")) name += ".png";
+            addIfFile(files, parent.resolve(name), parent);
+        }
     }
 
     private static void addIfFile(Set<Path> files, Path candidate, Path parent) {

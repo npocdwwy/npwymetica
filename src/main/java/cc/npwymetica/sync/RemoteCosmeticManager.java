@@ -54,7 +54,7 @@ public final class RemoteCosmeticManager {
                 || payload.chunkIndex() < 0 || payload.chunkIndex() >= payload.chunkCount()
                 || payload.data() == null || payload.data().length() > 12000
                 || payload.transferId() == null || payload.transferId().length() > 128
-                || !payload.transferId().startsWith("remote_" + payload.entityId() + "_")) return;
+                || !payload.transferId().matches("remote_" + payload.entityId() + "_[a-zA-Z0-9_-]{1,64}")) return;
         String key = payload.entityId() + ":" + payload.transferId();
         Transfer transfer = TRANSFERS.compute(key, (ignored, current) ->
                 current == null || current.parts.length != payload.chunkCount()
