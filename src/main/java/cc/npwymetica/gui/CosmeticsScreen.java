@@ -108,11 +108,15 @@ public class CosmeticsScreen extends Screen {
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Music"), btn -> {
             if (this.client != null) this.client.setScreen(new MusicScreen(this));
-        }).dimensions(this.width - 164, 8, 76, 20).build());
+        }).dimensions(this.width - 246, 8, 76, 20).build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Emotes"), btn -> {
             if (this.client != null) this.client.setScreen(new EmoteScreen(this));
-        }).dimensions(this.width - 82, 8, 70, 20).build());
+        }).dimensions(this.width - 164, 8, 76, 20).build());
+
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Background"), btn -> {
+            if (this.client != null) this.client.setScreen(new BackgroundScreen(this));
+        }).dimensions(this.width - 82, 8, 76, 20).build());
 
         int footerY = this.height - 28;
         this.addDrawableChild(ButtonWidget.builder(
