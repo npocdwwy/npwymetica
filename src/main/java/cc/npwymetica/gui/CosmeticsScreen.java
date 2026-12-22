@@ -286,6 +286,18 @@ public class CosmeticsScreen extends Screen {
                     this.width / 2, this.height - 42, 0x88FFAA);
         }
 
+        String syncStatus = CosmeticSyncManager.getTransferStatus();
+        if (syncStatus != null && !syncStatus.isBlank()) {
+            int barX = 20;
+            int barY = this.height - 43;
+            int barWidth = Math.min(150, Math.max(90, this.width / 5));
+            context.drawTextWithShadow(this.textRenderer, Text.literal(syncStatus),
+                    barX, barY - 11, 0xFFB5EEFF);
+            context.fill(barX, barY, barX + barWidth, barY + 4, 0xAA303744);
+            context.fill(barX, barY, barX + (int) (barWidth * CosmeticSyncManager.getTransferProgress()),
+                    barY + 4, 0xFF83DDF2);
+        }
+
         drawModelThumbnails(context, mouseX, mouseY, delta);
         if (showPreview) renderPreview(context, mouseX, mouseY, delta);
     }
