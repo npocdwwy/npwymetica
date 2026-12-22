@@ -26,6 +26,7 @@ public class CosmeticManager {
     private final Map<String, EquippedCosmetic> equipped = new LinkedHashMap<>();
     private String previewCosmeticId;
     private boolean guiPreviewRendering;
+    private boolean cosmeticOnlyPreview;
 
     private final Path dataDir;
     private final Path cosmeticsDir;
@@ -144,6 +145,11 @@ public class CosmeticManager {
     public boolean isGuiPreviewRendering() { return guiPreviewRendering; }
 
     public void setGuiPreviewRendering(boolean rendering) { guiPreviewRendering = rendering; }
+
+    /** True while rendering a standalone accessory thumbnail with the player body hidden. */
+    public boolean isCosmeticOnlyPreview() { return cosmeticOnlyPreview; }
+
+    public void setCosmeticOnlyPreview(boolean preview) { cosmeticOnlyPreview = preview; }
 
     public List<Cosmetic> getAllCosmetics() {
         return new ArrayList<>(available.values());
