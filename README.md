@@ -468,3 +468,35 @@ Npwymetica/
 - Mod hoàn toàn **client-only**, dữ liệu nằm ở máy cục bộ và không gửi thông tin lên server.
 - License: **MIT** (xem file `LICENSE`).
 - Chia sẻ model cộng đồng: chỉ cần chia sẻ file `.json` / `.bbmodel` + `.png` (và `_e.png` nếu có).
+
+## Custom capes and Elytra
+
+Place model files (`.json` or `.bbmodel`) in `.minecraft/npwymetica/cosmetics`.
+Use the `npwymetica` metadata object in a Blockbench model, or the top-level
+fields in the simple JSON format:
+
+- Custom cape: `"type": "CAPE"`, `"attachPoint": "CAPE"`
+- Animated cape: `"type": "ANIMATED_CAPE"`, `"attachPoint": "CAPE"`
+- Custom Elytra: `"type": "ELYTRA"`, `"attachPoint": "ELYTRA"`
+
+Custom capes and Elytra use the same texture, transform, cube and animation
+pipeline as other cosmetics. For an animated cape, create one or more looping
+Blockbench animation clips and set `defaultAnimation` to the clip name. Animate
+the cape panel/group bones (or named cubes in the simple JSON format) using
+position and rotation keyframes. The animation is evaluated continuously while
+the cosmetic is rendered. Use the in-game animation selector to switch clips.
+
+Example Blockbench metadata:
+
+```json
+{
+  "npwymetica": {
+    "type": "ANIMATED_CAPE",
+    "attachPoint": "CAPE",
+    "defaultAnimation": "sway"
+  }
+}
+```
+
+The custom Elytra model is a cosmetic overlay attached to the player model.
+It does not replace Minecraft's vanilla Elytra flight physics or grant flight.
