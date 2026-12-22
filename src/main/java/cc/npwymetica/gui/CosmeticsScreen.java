@@ -58,12 +58,14 @@ public class CosmeticsScreen extends Screen {
         this.addDrawableChild(searchBox);
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Type: " + filterType), btn -> {
-            filterType = switch (filterType) {
-                case "ALL" -> "HAT";
-                case "HAT" -> "WINGS";
-                case "WINGS" -> "OTHER";
-                default -> "ALL";
-            };
+            String[] categories = new String[CosmeticType.values().length + 1];
+            categories[0] = "ALL";
+            for (int i = 0; i < CosmeticType.values().length; i++) {
+                categories[i + 1] = CosmeticType.values()[i].name();
+            }
+            int current = java.util.Arrays.asList(categories).indexOf(filterType);
+            filterType = categories[(current + 1) % categories.length];
+            scrollOffset = 0;
             this.clearAndInit();
         }).dimensions(compactLayout ? 168 : 190, 34, compactLayout ? 112 : 90, 18).build());
 
