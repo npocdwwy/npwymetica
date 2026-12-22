@@ -90,11 +90,16 @@ public final class EmoteAssetManager {
             part.pitch += (float) Math.toRadians(sample.rotation[0]);
             part.yaw += (float) Math.toRadians(sample.rotation[1]);
             part.roll += (float) Math.toRadians(sample.rotation[2]);
-            part.xScale *= sample.scale[0];
-            part.yScale *= sample.scale[1];
-            part.zScale *= sample.scale[2];
+            // ModelPart scale is not reset by vanilla setAngles on every model path.
+            // Assign the sampled scale instead of multiplying the previous frame.
+            part.xScale = sample.scale[0];
+            part.yScale = sample.scale[1];
+            part.zScale = sample.scale[2];
         }
-        return true;
+        return samples.keySet().stream().anyMatch(key -> {
+            String target = boneNames.getOrDefault(key, key);
+            return !normalizeBone(target).isEmpty() && playerParts.containsKey(normalizeBone(target));
+        });
     }
 
     private static String normalizeBone(String name) {
