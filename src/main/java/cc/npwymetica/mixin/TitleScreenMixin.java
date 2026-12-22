@@ -49,7 +49,7 @@ public abstract class TitleScreenMixin {
             int buttonWidth = 58;
             int gap = 4;
             int totalWidth = buttonWidth * 3 + gap * 2;
-            int startX = Math.max(4, width - totalWidth - 8);
+            int startX = Math.max(4, screenWidth - totalWidth - 8);
             ((ScreenAccessor)(Object)this).npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button ->
                     MinecraftClient.getInstance().setScreen(new MusicScreen(parent)))
                     .dimensions(startX, 8, buttonWidth, 20).build());
