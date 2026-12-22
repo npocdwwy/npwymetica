@@ -24,6 +24,12 @@ public abstract class PlayerEntityModelMixin {
                 "head", previewModel.head, "body", previewModel.body,
                 "leftarm", previewModel.leftArm, "rightarm", previewModel.rightArm,
                 "leftleg", previewModel.leftLeg, "rightleg", previewModel.rightLeg);
+        ModelPart head = previewModel.head;
+        ModelPart body = previewModel.body;
+        ModelPart leftArm = previewModel.leftArm;
+        ModelPart rightArm = previewModel.rightArm;
+        ModelPart leftLeg = previewModel.leftLeg;
+        ModelPart rightLeg = previewModel.rightLeg;
         EmoteAssetManager.reset(playerParts);
         // Cosmetic-only thumbnails hide the vanilla body for one render. Always
         // restore visibility on the next model update, including after leaving
