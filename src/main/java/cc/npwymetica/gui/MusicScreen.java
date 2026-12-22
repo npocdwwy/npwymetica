@@ -5,7 +5,9 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
+import net.minecraft.util.Util;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -24,61 +26,106 @@ public final class MusicScreen extends Screen {
     protected void init() {
         tracks = player.getTracks();
         if (tracks.isEmpty()) tracks = player.reload();
-        int top = 48, bottom = height - 88, row = 24;
-        for (int i = 0; i < tracks.size(); i++) {
+
+        int top = 52;
+        int bottom = height - 112;
+        int row = 24;
+        int visible = Math.max(0, (bottom - top) / row);
+        int maxScroll = Math.max(0, tracks.size() - visible);
+        scroll = Math.max(0, Math.min(scroll, maxScroll));
+        for (int i = scroll; i < Math.min(tracks.size(), scroll + visible); i++) {
             int index = i;
-            int y = top + i * row - scroll;
-            if (y < top || y + 20 > bottom) continue;
+            int y = top + (i - scroll) * row;
             String name = tracks.get(i).getFileName().toString();
             boolean active = index == player.getCurrentIndex();
             addDrawableChild(ButtonWidget.builder(Text.literal((active ? "▶ " : "") + name),
-                    b -> player.play(index)).dimensions(24, y, Math.max(120, width - 48), 20).build());
+                    b -> { player.play(index); clearAndInit(); })
+                    .dimensions(20, y, Math.max(80, width - 40), 20).build());
         }
-        int y = height - 58;
-        addDrawableChild(ButtonWidget.builder(Text.literal("Previous"), b -> player.previous())
-                .dimensions(width / 2 - 154, y, 72, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal(player.isPlaying() ? "Pause" : "Play"),
-                b -> { player.togglePause(); clearAndInit(); })
-                .dimensions(width / 2 - 76, y, 64, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Next"), b -> player.next())
-                .dimensions(width / 2 - 6, y, 64, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Repeat: " + (player.isRepeatAll() ? "ON" : "OFF")),
-                b -> { player.setRepeatAll(!player.isRepeatAll()); clearAndInit(); })
-                .dimensions(width / 2 + 64, y, 94, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Shuffle: " + (player.isShuffle() ? "ON" : "OFF")),
-                b -> { player.setShuffle(!player.isShuffle()); clearAndInit(); })
-                .dimensions(width / 2 + 164, y, 100, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Volume -"), b -> player.setVolume(player.getVolume() - 0.1f))
-                .dimensions(24, height - 58, 76, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Volume +"), b -> player.setVolume(player.getVolume() + 0.1f))
-                .dimensions(106, height - 58, 76, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Reload list"), b -> { tracks = player.reload(); clearAndInit(); })
-                .dimensions(24, height - 30, 90, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Open music folder"), b -> {
-            try { java.nio.file.Files.createDirectories(player.getDirectory()); net.minecraft.util.Util.getOperatingSystem().open(player.getDirectory().toFile()); }
-            catch (Exception ignored) {}
-        }).dimensions(120, height - 30, 130, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Back"), b -> close())
-                .dimensions(width - 94, height - 30, 70, 20).build());
+
+        // Two compact control rows prevent overlap at small GUI scales.
+        int gap = 4;
+        int usable = Math.max(120, width - 32);
+        int row1Y = height - 82;
+        int[] widths = weightedWidths(usable, gap, new int[]{1, 1, 1, 2, 2});
+        String[] labels = {"Prev", player.isPlaying() ? "Pause" : "Play", "Next",
+                "Repeat " + (player.isRepeatAll() ? "ON" : "OFF"),
+                "Shuffle " + (player.isShuffle() ? "ON" : "OFF")};
+        int x = 16;
+        for (int i = 0; i < labels.length; i++) {
+            final int action = i;
+            addDrawableChild(ButtonWidget.builder(Text.literal(labels[i]), b -> {
+                switch (action) {
+                    case 0 -> player.previous();
+                    case 1 -> player.togglePause();
+                    case 2 -> player.next();
+                    case 3 -> player.setRepeatAll(!player.isRepeatAll());
+                    case 4 -> player.setShuffle(!player.isShuffle());
+                }
+                clearAndInit();
+            }).dimensions(x, row1Y, widths[i], 20).build());
+            x += widths[i] + gap;
+        }
+
+        int row2Y = height - 54;
+        int[] bottomWidths = weightedWidths(usable, gap, new int[]{1, 1, 2, 1, 1});
+        String[] bottomLabels = {"Vol −", "Vol +", "Open folder", "Reload", "Back"};
+        x = 16;
+        for (int i = 0; i < bottomLabels.length; i++) {
+            final int action = i;
+            addDrawableChild(ButtonWidget.builder(Text.literal(bottomLabels[i]), b -> {
+                switch (action) {
+                    case 0 -> player.setVolume(player.getVolume() - 0.1f);
+                    case 1 -> player.setVolume(player.getVolume() + 0.1f);
+                    case 2 -> openMusicFolder();
+                    case 3 -> { tracks = player.reload(); scroll = 0; clearAndInit(); }
+                    case 4 -> close();
+                }
+            }).dimensions(x, row2Y, bottomWidths[i], 20).build());
+            x += bottomWidths[i] + gap;
+        }
+    }
+
+    private int[] weightedWidths(int usable, int gap, int[] weights) {
+        int available = Math.max(weights.length, usable - gap * (weights.length - 1));
+        int total = java.util.Arrays.stream(weights).sum();
+        int[] result = new int[weights.length];
+        int used = 0;
+        for (int i = 0; i < weights.length; i++) {
+            result[i] = i == weights.length - 1
+                    ? available - used : Math.max(1, available * weights[i] / total);
+            used += result[i];
+        }
+        return result;
+    }
+
+    private void openMusicFolder() {
+        try {
+            Files.createDirectories(player.getDirectory());
+            Util.getOperatingSystem().open(player.getDirectory().toFile());
+        } catch (Exception ignored) {
+        }
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 16, 0xFFFFFF);
+        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, 12, 0xFFFFFF);
         String current = player.getCurrentIndex() >= 0 && player.getCurrentIndex() < tracks.size()
                 ? tracks.get(player.getCurrentIndex()).getFileName().toString() : "Nothing playing";
         context.drawCenteredTextWithShadow(textRenderer, Text.literal(current + "  "
                 + MusicPlayer.formatTime(player.getPositionMillis()) + " / "
-                + MusicPlayer.formatTime(player.getDurationMillis())), width / 2, 32, 0xFFB5EEFF);
+                + MusicPlayer.formatTime(player.getDurationMillis())), width / 2, 30, 0xFFB5EEFF);
         if (tracks.isEmpty()) context.drawCenteredTextWithShadow(textRenderer,
-                Text.literal("Put .mp3 files in .minecraft/npwymetica/music"), width / 2, 70, 0xAAAAAA);
+                Text.literal("Add .mp3 files to npwymetica/music"), width / 2, 68, 0xAAAAAA);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        int max = Math.max(0, tracks.size() * 24 - (height - 136));
-        scroll = (int) Math.max(0, Math.min(max, scroll - verticalAmount * 24));
+        int top = 52, bottom = height - 112;
+        int visible = Math.max(0, (bottom - top) / 24);
+        int max = Math.max(0, tracks.size() - visible);
+        scroll = (int) Math.max(0, Math.min(max, scroll - Math.signum(verticalAmount)));
         clearAndInit();
         return true;
     }
