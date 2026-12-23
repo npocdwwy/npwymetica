@@ -125,7 +125,7 @@ public final class BlockbenchModelLoader {
         // Optional simple-format animations use the same keyframe schema as Blockbench.
         if (root.has("animations") && root.get("animations").isJsonArray()) {
             for (JsonElement animEl : root.getAsJsonArray("animations")) {
-                AnimClip clip = parseAnimation(animEl.getAsJsonObject());
+                AnimClip clip = parseAnimation(animEl.getAsJsonObject(), false);
                 if (clip != null) cos.animations.add(clip);
             }
             if (root.has("defaultAnimation")) {
@@ -145,7 +145,7 @@ public final class BlockbenchModelLoader {
                 if (c.has("origin")) {
                     JsonArray origin = c.getAsJsonArray("origin");
                     cube.originX = origin.get(0).getAsFloat();
-                    cube.originY = origin.get(1).getAsFloat();
+                    cube.originY = convertBlockbenchAxes ? -origin.get(1).getAsFloat() : origin.get(1).getAsFloat();
                     cube.originZ = origin.get(2).getAsFloat();
                 }
                 if (c.has("rotation")) {
@@ -271,7 +271,7 @@ public final class BlockbenchModelLoader {
                 if (elem.has("visibility") && !elem.get("visibility").getAsBoolean()) continue;
                 if (elem.has("type") && !"cube".equalsIgnoreCase(elem.get("type").getAsString())) continue;
 
-                ModelCube cube = parseElement(elem, texW, texH);
+                ModelCube cube = parseElement(elem, texW, texH, true);
                 if (cube != null) {
                     cos.cubes.add(cube);
                 }
@@ -281,7 +281,7 @@ public final class BlockbenchModelLoader {
         // Preserve Blockbench outliner groups and associate each cube with its parent bone.
         if (root.has("outliner") && root.get("outliner").isJsonArray()) {
             Map<String, String> elementParents = new HashMap<>();
-            parseOutliner(root.getAsJsonArray("outliner"), null, elementParents, cos.bones, 0);
+            parseOutliner(root.getAsJsonArray("outliner"), null, elementParents, cos.bones, 0, true);
             for (ModelCube cube : cos.cubes) {
                 if (cube.uuid != null) cube.parentUuid = elementParents.get(cube.uuid);
             }
@@ -290,7 +290,7 @@ public final class BlockbenchModelLoader {
         // Animations
         if (root.has("animations") && root.get("animations").isJsonArray()) {
             for (JsonElement animEl : root.getAsJsonArray("animations")) {
-                AnimClip clip = parseAnimation(animEl.getAsJsonObject());
+                AnimClip clip = parseAnimation(animEl.getAsJsonObject(), true);
                 if (clip != null) {
                     cos.animations.add(clip);
                 }
@@ -314,7 +314,7 @@ public final class BlockbenchModelLoader {
 
     private static void parseOutliner(JsonArray entries, String parentUuid,
                                       Map<String, String> elementParents,
-                                      java.util.List<ModelBone> bones, int depth) {
+                                      java.util.List<ModelBone> bones, int depth, boolean convertBlockbenchAxes) {
         if (depth > MAX_OUTLINER_DEPTH) return;
         for (JsonElement entry : entries) {
             if (entry.isJsonPrimitive()) {
@@ -333,25 +333,25 @@ public final class BlockbenchModelLoader {
                 JsonArray o = group.getAsJsonArray("origin");
                 if (o.size() >= 3) {
                     bone.originX = o.get(0).getAsFloat();
-                    bone.originY = o.get(1).getAsFloat();
+                    bone.originY = convertBlockbenchAxes ? -o.get(1).getAsFloat() : o.get(1).getAsFloat();
                     bone.originZ = o.get(2).getAsFloat();
                 }
             }
             if (group.has("rotation") && group.get("rotation").isJsonArray()) {
                 JsonArray r = group.getAsJsonArray("rotation");
                 if (r.size() >= 3) {
-                    bone.rotX = r.get(0).getAsFloat();
+                    bone.rotX = (convertBlockbenchAxes ? -1f : 1f) * r.get(0).getAsFloat();
                     bone.rotY = r.get(1).getAsFloat();
-                    bone.rotZ = r.get(2).getAsFloat();
+                    bone.rotZ = (convertBlockbenchAxes ? -1f : 1f) * r.get(2).getAsFloat();
                 }
             }
             if (bone.uuid != null) bones.add(bone);
             parseOutliner(group.getAsJsonArray("children"),
-                    bone.uuid != null ? bone.uuid : parentUuid, elementParents, bones, depth + 1);
+                    bone.uuid != null ? bone.uuid : parentUuid, elementParents, bones, depth + 1, convertBlockbenchAxes);
         }
     }
 
-    private static AnimClip parseAnimation(JsonObject anim) {
+    private static AnimClip parseAnimation(JsonObject anim, boolean convertBlockbenchAxes) {
         if (anim == null) return null;
         AnimClip clip = new AnimClip();
         clip.uuid = anim.has("uuid") ? anim.get("uuid").getAsString() : null;
@@ -406,6 +406,20 @@ public final class BlockbenchModelLoader {
                         ez = parseAnimExpr(dp, "z");
                     }
                 }
+                // Blockbench Generic Model uses +Y upward; Minecraft entity model space
+                // uses +Y downward. Reflect position and rotation vectors into
+                // Minecraft space while leaving scale and texture coordinates intact.
+                if (convertBlockbenchAxes) {
+                    if (type == AnimChannel.Type.POSITION) {
+                        y = -y;
+                        ey = negateNumericExpression(ey);
+                    } else if (type == AnimChannel.Type.ROTATION) {
+                        x = -x;
+                        z = -z;
+                        ex = negateNumericExpression(ex);
+                        ez = negateNumericExpression(ez);
+                    }
+                }
                 channel.keyframes.add(new Keyframe(time, x, y, z, interp, ex, ey, ez));
             }
             for (AnimChannel ch : channels.values()) {
@@ -414,6 +428,16 @@ public final class BlockbenchModelLoader {
             clip.animators.put(boneId, channels);
         }
         return clip;
+    }
+
+    private static String negateNumericExpression(String expression) {
+        if (expression == null || expression.isBlank()) return expression;
+        try {
+            return Float.toString(-Float.parseFloat(expression));
+        } catch (NumberFormatException ignored) {
+            // Arbitrary animation expressions need a real expression parser.
+            return expression;
+        }
     }
 
     /** Parse a keyframe component that may be a number or a Molang-ish string. */
@@ -456,7 +480,7 @@ public final class BlockbenchModelLoader {
         }
     }
 
-    private static ModelCube parseElement(JsonObject elem, int texW, int texH) {
+    private static ModelCube parseElement(JsonObject elem, int texW, int texH, boolean convertBlockbenchAxes) {
         if (!elem.has("from") || !elem.has("to")) return null;
 
         JsonArray from = elem.getAsJsonArray("from");
@@ -472,10 +496,10 @@ public final class BlockbenchModelLoader {
 
         ModelCube cube = new ModelCube();
         cube.fromX = coordinates[0];
-        cube.fromY = coordinates[1];
+        cube.fromY = convertBlockbenchAxes ? -coordinates[4] : coordinates[1];
         cube.fromZ = coordinates[2];
         cube.toX = coordinates[3];
-        cube.toY = coordinates[4];
+        cube.toY = convertBlockbenchAxes ? -coordinates[1] : coordinates[4];
         cube.toZ = coordinates[5];
         cube.textureWidth = texW;
         cube.textureHeight = texH;
@@ -492,9 +516,9 @@ public final class BlockbenchModelLoader {
         }
         if (elem.has("rotation")) {
             JsonArray rotation = elem.getAsJsonArray("rotation");
-            cube.rotX = rotation.get(0).getAsFloat();
+            cube.rotX = (convertBlockbenchAxes ? -1f : 1f) * rotation.get(0).getAsFloat();
             cube.rotY = rotation.get(1).getAsFloat();
-            cube.rotZ = rotation.get(2).getAsFloat();
+            cube.rotZ = (convertBlockbenchAxes ? -1f : 1f) * rotation.get(2).getAsFloat();
         }
 
         // Box UV or first face UV as fallback for ModelPartBuilder.uv()
