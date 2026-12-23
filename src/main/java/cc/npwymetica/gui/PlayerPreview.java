@@ -60,7 +60,11 @@ public final class PlayerPreview {
         }
 
         state.entityType = net.minecraft.entity.EntityType.PLAYER;
-        state.id = uuid.hashCode();
+        var previewManager = cc.npwymetica.cosmetic.CosmeticManager.getInstance();
+        var previewCosmetic = previewManager.getPreviewCosmetic();
+        state.id = previewManager.isCosmeticOnlyPreview() && previewCosmetic != null
+                ? previewManager.registerGuiPreviewCosmetic(previewCosmetic.id)
+                : uuid.hashCode();
         state.playerName = net.minecraft.text.Text.literal(session.getUsername());
         state.displayName = state.playerName;
         state.age = (System.currentTimeMillis() % 86_400_000L) / 50.0f;
