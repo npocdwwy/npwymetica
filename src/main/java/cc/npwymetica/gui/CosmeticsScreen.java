@@ -49,8 +49,8 @@ public class CosmeticsScreen extends Screen {
     protected void init() {
         // Keep the live 3D player preview visible at every GUI scale.
         // Compact layouts reserve a narrow right-hand preview rail.
-        compactLayout = this.width < 1000;
-        showPreview = this.width >= 520;
+        compactLayout = true;
+        showPreview = false;
         int previewRailWidth = showPreview ? (compactLayout ? 112 : 260) : 0;
         int previewGap = showPreview ? (compactLayout ? 24 : 50) : 20;
         listWidth = Math.max(80, this.width - 40 - previewRailWidth - previewGap);
@@ -158,11 +158,7 @@ public class CosmeticsScreen extends Screen {
             boolean equipped = manager.isEquipped(id);
             String label = (equipped ? "[E] " : "") + cos.getDisplayName();
 
-            if (compactLayout) {
-                addCompactRow(id, label, equipped, rowY);
-            } else {
-                addWideRow(id, label, equipped, rowY);
-            }
+            addCompactRow(id, label, equipped, rowY);
             row++;
         }
 
@@ -211,12 +207,9 @@ public class CosmeticsScreen extends Screen {
     }
 
     private void addCompactRow(String id, String label, boolean equipped, int y) {
-        this.addDrawableChild(ButtonWidget.builder(Text.literal(label), btn -> toggleEquip(id))
-                .dimensions(listX + 44, y + 3, Math.max(60, listWidth - 44), 20).build());
-
         String[] actions = equipped
-                ? new String[]{"Pos", "Anim", "Copy", "Paste", "View"}
-                : new String[]{"View"};
+                ? new String[]{"Equip", "Pos", "Anim", "Copy", "Paste"}
+                : new String[]{"Equip", "View"};
         int gap = 4;
         boolean splitActions = equipped && listWidth < 390;
         int firstRowCount = splitActions ? 3 : actions.length;
@@ -233,9 +226,10 @@ public class CosmeticsScreen extends Screen {
             int buttonWidth = splitActions
                     ? (secondRow ? Math.max(32, (listWidth - gap) / 2) : Math.max(32, firstRowWidth))
                     : Math.max(32, firstRowWidth);
-            int buttonY = splitActions && secondRow ? y + 48 : y + 28;
+            int buttonY = splitActions && secondRow ? y + 68 : y + 48;
             this.addDrawableChild(ButtonWidget.builder(Text.literal(action), btn -> {
                 switch (currentAction) {
+                    case "Equip" -> toggleEquip(id);
                     case "Pos" -> openTransform(id);
                     case "Anim" -> {
                         manager.cycleAnimation(id);
@@ -257,10 +251,7 @@ public class CosmeticsScreen extends Screen {
                             status("Clipboard empty");
                         }
                     }
-                    case "View" -> {
-                        previewId = id;
-                        status("Preview: " + label.replace("[E] ", ""));
-                    }
+                    case "View" -> { previewId = id; }
                 }
             }).dimensions(x, buttonY, buttonWidth, splitActions ? 16 : 18).build());
             x += buttonWidth + gap;
@@ -319,17 +310,11 @@ public class CosmeticsScreen extends Screen {
         // Draw thumbnails first. Drawing them after super.render() paints over
         // clickable row buttons, making the menu look and behave as if controls
         // are missing.
-        drawModelThumbnails(context, mouseX, mouseY, delta);
         super.render(context, mouseX, mouseY, delta);
+        drawModelThumbnails(context, mouseX, mouseY, delta);
         // The top-right navigation buttons occupy this row. Avoid drawing a
         // centered title over them on compact GUI scales.
-        if (this.width >= 520) {
-            context.drawTextWithShadow(this.textRenderer, this.title, 20, 10, 0xFFFFFF);
-        }
-        context.drawTextWithShadow(this.textRenderer,
-                compactLayout ? "Select a cosmetic, then use its action row." :
-                        "Search / Type filter · Copy/Paste transform · Packs · Backup",
-                20, this.height - 14, 0x888888);
+
 
         if (System.currentTimeMillis() < statusUntil && statusMsg != null) {
             context.drawCenteredTextWithShadow(this.textRenderer, Text.literal(statusMsg),
@@ -348,7 +333,7 @@ public class CosmeticsScreen extends Screen {
                     barY + 4, 0xFF83DDF2);
         }
 
-        if (showPreview) renderPreview(context, mouseX, mouseY, delta);
+
     }
 
     private void drawModelThumbnails(DrawContext context, int mouseX, int mouseY, float delta) {
@@ -361,9 +346,9 @@ public class CosmeticsScreen extends Screen {
                 if (y + rowHeight < contentTop || y > listBottom) continue;
                 Cosmetic cosmetic = list.get(i);
                 int x = listX;
-                context.fill(x, y + 2, x + 40, y + rowHeight - 2, 0xAA171B25);
-                PlayerPreview.drawCosmeticOnly(context, x + 1, y + 2, x + 39, y + rowHeight - 2,
-                        38, mouseX, mouseY, delta, cosmetic.id);
+                context.fill(x, y + 2, x + 72, y + 70, 0xAA171B25);
+                PlayerPreview.drawCosmeticOnly(context, x + 3, y + 4, x + 69, y + 68,
+                        52, mouseX, mouseY, delta, cosmetic.id);
             }
         } finally {
             context.disableScissor();
@@ -383,8 +368,7 @@ public class CosmeticsScreen extends Screen {
         context.fill(panelX, panelY + panelH - 1, panelX + panelW, panelY + panelH, 0xFF83DDF2);
         context.fill(panelX, panelY, panelX + 1, panelY + panelH, 0xFF83DDF2);
         context.fill(panelX + panelW - 1, panelY, panelX + panelW, panelY + panelH, 0xFF83DDF2);
-        context.drawCenteredTextWithShadow(this.textRenderer, Text.literal("PLAYER PREVIEW"),
-                panelX + panelW / 2, panelY + 4, 0xFFFFFF);
+
 
         manager.setPreviewCosmetic(previewId);
         try {
@@ -403,13 +387,7 @@ public class CosmeticsScreen extends Screen {
             manager.setPreviewCosmetic(null);
         }
 
-        if (previewId != null) {
-            Cosmetic cos = manager.getCosmetic(previewId);
-            if (cos != null) {
-                context.drawCenteredTextWithShadow(this.textRenderer, Text.literal(cos.getDisplayName()),
-                        panelX + panelW / 2, panelY + panelH - 14, 0xFFB5EEFF);
-            }
-        }
+
     }
 
     @Override
