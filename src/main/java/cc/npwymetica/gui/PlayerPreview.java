@@ -76,7 +76,7 @@ public final class PlayerPreview {
         state.baby = false;
         state.pose = net.minecraft.entity.EntityPose.STANDING;
         state.flipUpsideDown = false;
-        state.invisible = false;
+        state.invisible = cc.npwymetica.cosmetic.CosmeticManager.getInstance().isCosmeticOnlyPreview();
         state.invisibleToPlayer = false;
         state.bodyYaw = 180.0f;
         state.relativeHeadYaw = -12.0f;
@@ -107,14 +107,21 @@ public final class PlayerPreview {
                                         int size, float mouseX, float mouseY, float tickDelta,
                                         String cosmeticId) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null || client.player == null || cosmeticId == null) return;
+        if (client == null || cosmeticId == null) return;
         var manager = cc.npwymetica.cosmetic.CosmeticManager.getInstance();
         manager.setPreviewCosmetic(cosmeticId);
         manager.setGuiPreviewRendering(true);
         manager.setCosmeticOnlyPreview(true);
         try {
-            InventoryScreen.drawEntity(context, x1, y1, x2, y2, size, 0.0625f,
-                    mouseX, mouseY, client.player);
+            if (client.player == null) {
+                // Mod Menu opens this screen from the title menu, where there is
+                // no ClientPlayerEntity. Use the profile render state and hide
+                // its body so the cosmetic feature renderer draws the accessory alone.
+                drawTitleScreen(context, x1, y1, x2, y2, size, tickDelta);
+            } else {
+                InventoryScreen.drawEntity(context, x1, y1, x2, y2, size, 0.0625f,
+                        mouseX, mouseY, client.player);
+            }
         } finally {
             manager.setCosmeticOnlyPreview(false);
             manager.setGuiPreviewRendering(false);
