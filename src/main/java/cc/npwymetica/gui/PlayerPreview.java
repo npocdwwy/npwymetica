@@ -11,6 +11,9 @@ import net.minecraft.entity.LivingEntity;
  * Cosmetics render through the regular player feature renderer.
  */
 public final class PlayerPreview {
+    private static net.minecraft.client.render.entity.state.PlayerEntityRenderState lastPlayerRenderState;
+    private static java.util.UUID lastPlayerSkinOwner;
+
     private PlayerPreview() {}
 
     public static void draw(DrawContext context, int x1, int y1, int x2, int y2,
@@ -19,6 +22,11 @@ public final class PlayerPreview {
         if (client == null || client.player == null) return;
 
         ClientPlayerEntity player = client.player;
+        var extractedState = client.getEntityRenderDispatcher().getAndUpdateRenderState(player, tickDelta);
+        if (extractedState instanceof net.minecraft.client.render.entity.state.PlayerEntityRenderState playerState) {
+            lastPlayerRenderState = playerState;
+            lastPlayerSkinOwner = player.getUuid();
+        }
         var manager = cc.npwymetica.cosmetic.CosmeticManager.getInstance();
         manager.setGuiPreviewRendering(true);
         try {
@@ -35,6 +43,10 @@ public final class PlayerPreview {
         }
     }
 
+    private static boolean uuidMatches(java.util.UUID sessionUuid, java.util.UUID cachedUuid) {
+        return sessionUuid != null && sessionUuid.equals(cachedUuid);
+    }
+
     /** Render the logged-in profile on the title screen, where no ClientPlayerEntity exists. */
     public static void drawTitleScreen(DrawContext context, int x1, int y1, int x2, int y2,
                                        int size, float tickDelta) {
@@ -48,10 +60,17 @@ public final class PlayerPreview {
         if (uuid == null) uuid = java.util.UUID.nameUUIDFromBytes(
                 session.getUsername().getBytes(java.nio.charset.StandardCharsets.UTF_8));
         com.mojang.authlib.GameProfile profile = new com.mojang.authlib.GameProfile(uuid, session.getUsername());
-        try {
-            state.skinTextures = client.getSkinProvider().supplySkinTextures(profile, true).get();
-        } catch (RuntimeException ignored) {
-            state.skinTextures = null;
+        // Prefer the skin texture extracted from the actual local player.
+        // This preserves skins supplied by custom launchers or servers that
+        // are not available through Mojang's session profile lookup.
+        if (lastPlayerRenderState != null && uuidMatches(session.getUuidOrNull(), lastPlayerSkinOwner)) {
+            state.skinTextures = lastPlayerRenderState.skinTextures;
+        } else {
+            try {
+                state.skinTextures = client.getSkinProvider().supplySkinTextures(profile, true).get();
+            } catch (RuntimeException ignored) {
+                state.skinTextures = null;
+            }
         }
         // Some launchers or offline sessions can return no skin without throwing.
         // Always provide a valid default so the player render state is drawable.
