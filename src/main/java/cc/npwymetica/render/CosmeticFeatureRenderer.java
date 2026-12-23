@@ -103,7 +103,14 @@ public final class CosmeticFeatureRenderer
 
             matrices.push();
             try {
-                attachToBone(matrices, model, cosmetic.attachPoint);
+                // Standalone accessory thumbnails should be framed around the
+                // accessory itself, not offset to the player bone at the top of
+                // the full-body preview. Normal player rendering keeps its anchor.
+                boolean cosmeticOnlyPreview = manager.isGuiCosmeticOnlyEntity(state.id)
+                        || (guiPreview && manager.isCosmeticOnlyPreview());
+                if (!cosmeticOnlyPreview) {
+                    attachToBone(matrices, model, cosmetic.attachPoint);
+                }
                 applyTransform(matrices, eq.transform);
 
                 Identifier texture = cosmetic.texture != null
