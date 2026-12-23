@@ -217,30 +217,10 @@ public class CosmeticsScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // Draw thumbnails first. Drawing them after super.render() paints over
-        // clickable row buttons, making the menu look and behave as if controls
-        // are missing.
         super.render(context, mouseX, mouseY, delta);
+        // Thumbnails occupy their own column and are drawn after the screen
+        // background, without covering the action buttons below each model.
         drawModelThumbnails(context, mouseX, mouseY, delta);
-        // The top-right navigation buttons occupy this row. Avoid drawing a
-        // centered title over them on compact GUI scales.
-
-
-    }
-
-        String syncStatus = CosmeticSyncManager.getTransferStatus();
-        if (syncStatus != null && !syncStatus.isBlank()) {
-            int barX = 20;
-            int barY = this.height - 43;
-            int barWidth = Math.min(150, Math.max(90, this.width / 5));
-            context.drawTextWithShadow(this.textRenderer, Text.literal(syncStatus),
-                    barX, barY - 11, 0xFFB5EEFF);
-            context.fill(barX, barY, barX + barWidth, barY + 4, 0xAA303744);
-            context.fill(barX, barY, barX + (int) (barWidth * CosmeticSyncManager.getTransferProgress()),
-                    barY + 4, 0xFF83DDF2);
-        }
-
-
     }
 
     private void drawModelThumbnails(DrawContext context, int mouseX, int mouseY, float delta) {
