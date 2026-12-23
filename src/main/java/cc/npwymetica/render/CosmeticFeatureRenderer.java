@@ -90,7 +90,7 @@ public final class CosmeticFeatureRenderer
 
             RenderFlags flags = eq.flags != null ? eq.flags : cosmetic.renderFlags;
             if (flags == null) flags = new RenderFlags();
-            if (flags.hideWhenInvisible && playerInvisible) continue;
+            if (flags.hideWhenInvisible && playerInvisible && !manager.isGuiCosmeticOnlyEntity(state.id)) continue;
             if (flags.hideFirstPerson && firstPersonSelf) continue;
 
             float lodScale = 1.0f;
