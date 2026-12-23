@@ -47,103 +47,13 @@ public class CosmeticsScreen extends Screen {
 
     @Override
     protected void init() {
-        // Keep the live 3D player preview visible at every GUI scale.
-        // Compact layouts reserve a narrow right-hand preview rail.
+        // Minimal accessory gallery: no text-heavy toolbar or player panel.
         compactLayout = true;
         showPreview = false;
-        int previewRailWidth = showPreview ? (compactLayout ? 112 : 260) : 0;
-        int previewGap = showPreview ? (compactLayout ? 24 : 50) : 20;
-        listWidth = Math.max(80, this.width - 40 - previewRailWidth - previewGap);
-        rowHeight = compactLayout ? (listWidth < 390 ? 82 : 60) : 66;
-
-        int searchWidth = Math.min(compactLayout ? 140 : 160, Math.max(72, listWidth / 2 - 8));
-        searchBox = new TextFieldWidget(this.textRenderer, 20, 34,
-                searchWidth, 18, Text.literal("Search"));
-        searchBox.setPlaceholder(Text.literal("Search..."));
-        this.addDrawableChild(searchBox);
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Type: " + filterType), btn -> {
-            String[] categories = new String[CosmeticType.values().length + 1];
-            categories[0] = "ALL";
-            for (int i = 0; i < CosmeticType.values().length; i++) {
-                categories[i + 1] = CosmeticType.values()[i].name();
-            }
-            int current = java.util.Arrays.asList(categories).indexOf(filterType);
-            filterType = categories[(current + 1) % categories.length];
-            scrollOffset = 0;
-            this.clearAndInit();
-        }).dimensions(24 + searchWidth, 34,
-                Math.max(64, Math.min(compactLayout ? 112 : 90, listWidth - searchWidth - 8)), 18).build());
-
-        if (compactLayout) {
-            int actionY = 56;
-            this.addDrawableChild(ButtonWidget.builder(Text.literal("Reload"), btn -> {
-                manager.reload();
-                status("Reloaded (+ backup)");
-                this.clearAndInit();
-            }).dimensions(20, actionY, 80, 18).build());
-
-            this.addDrawableChild(ButtonWidget.builder(Text.literal("Backup"), btn -> {
-                var p = packs.backupEquipped();
-                status(p != null ? "Backup: " + p.getFileName() : "Nothing to backup");
-            }).dimensions(108, actionY, 80, 18).build());
-
-            this.addDrawableChild(ButtonWidget.builder(Text.literal("Packs"), btn -> {
-                if (this.client != null) this.client.setScreen(new PacksScreen(this));
-            }).dimensions(196, actionY, 80, 18).build());
-            contentTop = 84;
-        } else {
-            this.addDrawableChild(ButtonWidget.builder(Text.literal("Reload"), btn -> {
-                manager.reload();
-                status("Reloaded (+ backup)");
-                this.clearAndInit();
-            }).dimensions(this.width - 235, 34, 70, 18).build());
-
-            this.addDrawableChild(ButtonWidget.builder(Text.literal("Backup"), btn -> {
-                var p = packs.backupEquipped();
-                status(p != null ? "Backup: " + p.getFileName() : "Nothing to backup");
-            }).dimensions(this.width - 158, 34, 70, 18).build());
-
-            this.addDrawableChild(ButtonWidget.builder(Text.literal("Packs"), btn -> {
-                if (this.client != null) this.client.setScreen(new PacksScreen(this));
-            }).dimensions(this.width - 81, 34, 70, 18).build());
-            contentTop = 62;
-        }
-
-        int navGap = 4;
-        int navWidth = Math.max(48, Math.min(76, (this.width - 32 - navGap * 2) / 3));
-        int navStart = this.width - 16 - navWidth * 3 - navGap * 2;
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Music"), btn -> {
-            if (this.client != null) this.client.setScreen(new MusicScreen(this));
-        }).dimensions(navStart, 8, navWidth, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Emotes"), btn -> {
-            if (this.client != null) this.client.setScreen(new EmoteScreen(this));
-        }).dimensions(navStart + navWidth + navGap, 8, navWidth, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Background"), btn -> {
-            if (this.client != null) this.client.setScreen(new BackgroundScreen(this));
-        }).dimensions(navStart + (navWidth + navGap) * 2, 8, navWidth, 20).build());
-
-        int footerY = this.height - 28;
-        this.addDrawableChild(ButtonWidget.builder(
-                Text.literal("LAN: " + (CosmeticSyncManager.isSharingEnabled() ? "ON" : "OFF")), btn -> {
-            CosmeticSyncManager.setSharingEnabled(!CosmeticSyncManager.isSharingEnabled());
-            status("LAN cosmetic sharing " + (CosmeticSyncManager.isSharingEnabled() ? "enabled" : "disabled"));
-            this.clearAndInit();
-        }).dimensions(this.width / 2 - 133, footerY, 82, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Open Models"), btn -> {
-            try {
-                java.nio.file.Files.createDirectories(manager.getCosmeticsDir());
-                Util.getOperatingSystem().open(manager.getCosmeticsDir().toFile());
-            } catch (Exception e) {
-                status("Could not open model folder");
-            }
-        }).dimensions(this.width / 2 - 45, footerY, 94, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Done"), btn -> this.close())
-                .dimensions(this.width / 2 + 55, footerY, 74, 20).build());
+        listX = 20;
+        listWidth = Math.max(72, this.width - 40);
+        rowHeight = 120;
+        contentTop = 12;
 
         List<Cosmetic> list = filtered();
         int row = 0;
@@ -316,10 +226,7 @@ public class CosmeticsScreen extends Screen {
         // centered title over them on compact GUI scales.
 
 
-        if (System.currentTimeMillis() < statusUntil && statusMsg != null) {
-            context.drawCenteredTextWithShadow(this.textRenderer, Text.literal(statusMsg),
-                    this.width / 2, this.height - 42, 0x88FFAA);
-        }
+    }
 
         String syncStatus = CosmeticSyncManager.getTransferStatus();
         if (syncStatus != null && !syncStatus.isBlank()) {
