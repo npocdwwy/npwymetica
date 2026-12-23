@@ -29,13 +29,12 @@ public final class EmoteScreen extends Screen {
 
     @Override
     protected void init() {
-        int panelWidth = Math.min(300, Math.max(120, width / 3));
+        int panelWidth = Math.min(220, Math.max(120, width / 3));
+        int panelX = width - panelWidth - 18;
         int left = 18;
-        int right = width - panelWidth - 18;
-        int listWidth = Math.max(80, right - left - 10);
-        boolean narrow = width < 480;
-        listTop = 52;
-        listBottom = height - (narrow ? 88 : 64);
+        int listWidth = Math.max(80, panelX - left - 16);
+        listTop = 24;
+        listBottom = height - 42;
 
         List<EmoteLibrary.Emote> emotes = new ArrayList<>(EmoteLibrary.all());
         emotes.addAll(EmoteAssetManager.all());
@@ -43,56 +42,11 @@ public final class EmoteScreen extends Screen {
         maxScroll = Math.max(0, emotes.size() * rowHeight - Math.max(0, listBottom - listTop));
         scrollOffset = Math.max(0, Math.min(scrollOffset, maxScroll));
 
-        for (int i = 0; i < emotes.size(); i++) {
-            EmoteLibrary.Emote emote = emotes.get(i);
-            int y = listTop + i * rowHeight - scrollOffset;
-            if (y < listTop || y + 25 > listBottom) continue;
-            boolean selected = emote.id().equals(selectedId);
-            String label = (selected ? "◆ " : "") + emote.name();
-            this.addDrawableChild(ButtonWidget.builder(Text.literal(label), button -> {
-                selectedId = emote.id();
-                EmoteManager.setPreview(selectedId);
-                clearAndInit();
-            }).dimensions(left, y, listWidth, 24).build());
-        }
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Use on title"), button -> {
-            EmoteManager.setTitleScreenEmote(selectedId);
-            EmoteManager.setPreview(selectedId);
-        }).dimensions(width - 210, 16, 104, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button -> {
-            if (client != null) client.setScreen(new MusicScreen(this));
-        }).dimensions(width - 98, 16, 80, 20).build());
-
-        int footerY = height - 28;
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Models"), button -> {
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Done"), button -> {
+            if (selectedId != null) EmoteManager.setTitleScreenEmote(selectedId);
             EmoteManager.clearPreview();
-            if (client != null) client.setScreen(parent instanceof CosmeticsScreen ? parent : new CosmeticsScreen());
-        }).dimensions(18, footerY, 78, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Background"), button -> {
-            if (client != null) client.setScreen(new BackgroundScreen(this));
-        }).dimensions(102, footerY, 90, 20).build());
-        if (narrow) {
-            this.addDrawableChild(ButtonWidget.builder(Text.literal("Reload"), button -> {
-                EmoteAssetManager.reload();
-                if (client != null) client.setScreen(new EmoteScreen(parent));
-            }).dimensions(width - 82, footerY, 64, 20).build());
-            this.addDrawableChild(ButtonWidget.builder(Text.literal("Play on me"), button -> playSelected())
-                    .dimensions(width / 2 - 78, height - 52, 96, 20).build());
-            this.addDrawableChild(ButtonWidget.builder(Text.literal("Stop"), button -> stopPlayerEmote())
-                    .dimensions(width / 2 + 24, height - 52, 52, 20).build());
-        } else {
-            this.addDrawableChild(ButtonWidget.builder(Text.literal("Reload"), button -> {
-                EmoteAssetManager.reload();
-                if (client != null) client.setScreen(new EmoteScreen(parent));
-            }).dimensions(width - 96, footerY, 78, 20).build());
-            this.addDrawableChild(ButtonWidget.builder(Text.literal("Play on me"), button -> playSelected())
-                    .dimensions(width / 2 - 48, footerY, 96, 20).build());
-            this.addDrawableChild(ButtonWidget.builder(Text.literal("Stop"), button -> stopPlayerEmote())
-                    .dimensions(width / 2 + 54, footerY, 52, 20).build());
-        }
+            if (client != null) client.setScreen(parent);
+        }).dimensions(width - 86, 10, 68, 20).build());
     }
 
     private void playSelected() {
@@ -122,46 +76,67 @@ public final class EmoteScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(textRenderer, title, width / 2, width < 480 ? 2 : 16, 0xFFFFFF);
-
-        int panelWidth = Math.min(300, Math.max(120, width / 3));
+        int panelWidth = Math.min(220, Math.max(120, width / 3));
         int panelX = width - panelWidth - 18;
-        int panelY = 48;
-        int panelHeight = Math.max(96, height - 104);
+        int panelY = 28;
+        int panelHeight = Math.max(80, height - 72);
         context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, 0xCC101018);
-        context.fill(panelX, panelY, panelX + panelWidth, panelY + 1, 0xFF83DDF2);
-        context.drawCenteredTextWithShadow(textRenderer, Text.literal("ANIMATION PREVIEW"),
-                panelX + panelWidth / 2, panelY + 8, 0xFFB5EEFF);
-        context.drawCenteredTextWithShadow(textRenderer, Text.literal(selectedName()),
-                panelX + panelWidth / 2, panelY + 24, 0xFFFFFFFF);
+        context.fill(panelX, panelY, panelX + panelWidth, panelY + 1, 0xFFFFD34E);
+        context.fill(panelX, panelY + panelHeight - 1, panelX + panelWidth, panelY + panelHeight, 0xFFFFD34E);
 
-        EmoteManager.setPreview(selectedId);
-        var cosmetics = cc.npwymetica.cosmetic.CosmeticManager.getInstance();
-        cosmetics.setGuiPreviewRendering(true);
+        List<EmoteLibrary.Emote> emotes = new ArrayList<>(EmoteLibrary.all());
+        emotes.addAll(EmoteAssetManager.all());
+        int rowHeight = 30;
+        context.enableScissor(18, listTop, panelX - 8, listBottom);
         try {
-            if (client != null && client.player == null) {
-                // The emote screen is also reachable from the title screen.
-                // There is no ClientPlayerEntity there, so render the account skin.
-                PlayerPreview.drawTitleScreen(context, panelX + 8, panelY + 42,
-                        panelX + panelWidth - 8, panelY + panelHeight - 8,
-                        Math.min(105, Math.max(32, panelHeight / 2)), delta);
-            } else {
-                PlayerPreview.draw(context, panelX + 8, panelY + 42,
-                        panelX + panelWidth - 8, panelY + panelHeight - 8,
-                        Math.min(105, Math.max(32, panelHeight / 2)), mouseX, mouseY, delta);
+            for (int i = 0; i < emotes.size(); i++) {
+                int y = listTop + i * rowHeight - scrollOffset;
+                if (y < listTop || y + rowHeight > listBottom) continue;
+                boolean selected = emotes.get(i).id().equals(selectedId);
+                if (selected) context.fill(18, y, panelX - 8, y + 26, 0xAA806020);
+                context.drawTextWithShadow(textRenderer, Text.literal(emotes.get(i).name()),
+                        26, y + 8, selected ? 0xFFFFD34E : 0xFFFFFFFF);
             }
         } finally {
-            cosmetics.setGuiPreviewRendering(false);
+            context.disableScissor();
         }
 
-        if (maxScroll > 0) {
-            int trackTop = listTop, trackBottom = listBottom;
-            int trackHeight = Math.max(1, trackBottom - trackTop);
-            int thumbHeight = Math.max(18, trackHeight * trackHeight / Math.max(1, trackHeight + maxScroll));
-            int thumbY = trackTop + (trackHeight - thumbHeight) * scrollOffset / maxScroll;
-            context.fill(width - panelWidth - 24, trackTop, width - panelWidth - 21, trackBottom, 0x88303030);
-            context.fill(width - panelWidth - 24, thumbY, width - panelWidth - 21, thumbY + thumbHeight, 0xFF83DDF2);
+        if (selectedId != null) {
+            EmoteManager.setPreview(selectedId);
+            var cosmetics = cc.npwymetica.cosmetic.CosmeticManager.getInstance();
+            cosmetics.setGuiPreviewRendering(true);
+            try {
+                if (client != null && client.player == null) {
+                    PlayerPreview.drawTitleScreen(context, panelX + 8, panelY + 8,
+                            panelX + panelWidth - 8, panelY + panelHeight - 8,
+                            Math.min(100, Math.max(32, panelHeight / 2)), delta);
+                } else {
+                    PlayerPreview.draw(context, panelX + 8, panelY + 8,
+                            panelX + panelWidth - 8, panelY + panelHeight - 8,
+                            Math.min(100, Math.max(32, panelHeight / 2)), mouseX, mouseY, delta);
+                }
+            } finally {
+                cosmetics.setGuiPreviewRendering(false);
+            }
         }
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && mouseX >= 18 && mouseX < width - Math.min(220, Math.max(120, width / 3)) - 26
+                && mouseY >= listTop && mouseY < listBottom) {
+            List<EmoteLibrary.Emote> emotes = new ArrayList<>(EmoteLibrary.all());
+            emotes.addAll(EmoteAssetManager.all());
+            int index = (int) ((mouseY - listTop + scrollOffset) / 30);
+            if (index >= 0 && index < emotes.size()) {
+                String id = emotes.get(index).id();
+                selectedId = id.equals(selectedId) ? null : id;
+                if (selectedId == null) EmoteManager.clearPreview();
+                else EmoteManager.setPreview(selectedId);
+                return true;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     private String selectedName() {
