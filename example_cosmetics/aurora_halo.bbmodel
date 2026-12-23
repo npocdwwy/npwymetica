@@ -367,7 +367,7 @@
     "attachPoint": "HEAD",
     "defaultAnimation": "Orbit",
     "defaultTransform": {
-      "offsetY": 8
+      "offsetY": 0
     },
     "glow": true,
     "cull": false,
