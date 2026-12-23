@@ -226,7 +226,7 @@ public class CosmeticsScreen extends Screen {
             int buttonWidth = splitActions
                     ? (secondRow ? Math.max(32, (listWidth - gap) / 2) : Math.max(32, firstRowWidth))
                     : Math.max(32, firstRowWidth);
-            int buttonY = splitActions && secondRow ? y + 68 : y + 48;
+            int buttonY = splitActions && secondRow ? y + 94 : y + 72;
             this.addDrawableChild(ButtonWidget.builder(Text.literal(action), btn -> {
                 switch (currentAction) {
                     case "Equip" -> toggleEquip(id);
