@@ -436,7 +436,7 @@
     "attachPoint": "HEAD",
     "defaultAnimation": "Prismatic",
     "defaultTransform": {
-      "offsetY": 8
+      "offsetY": 0
     },
     "glow": true,
     "cull": false,
