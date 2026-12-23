@@ -18,7 +18,7 @@ public abstract class PlayerEntityModelMixin {
     @Inject(method = "setAngles", at = @At("TAIL"))
     private void npwymetica$applyEmote(PlayerEntityRenderState state, CallbackInfo ci) {
         CosmeticManager cosmeticManager = CosmeticManager.getInstance();
-        boolean guiPreview = cosmeticManager.isGuiPreviewRendering();
+        boolean guiPreview = cosmeticManager.isGuiPreviewRendering() || cosmeticManager.isGuiPreviewEntity(state.id);
         BipedEntityModel<?> previewModel = (BipedEntityModel<?>)(Object)this;
         Map<String, ModelPart> playerParts = Map.of(
                 "head", previewModel.head, "body", previewModel.body,
@@ -40,7 +40,7 @@ public abstract class PlayerEntityModelMixin {
         previewModel.rightArm.visible = true;
         previewModel.leftLeg.visible = true;
         previewModel.rightLeg.visible = true;
-        if (guiPreview && cosmeticManager.isCosmeticOnlyPreview()) {
+        if (guiPreview && (cosmeticManager.isCosmeticOnlyPreview() || cosmeticManager.isGuiCosmeticOnlyEntity(state.id))) {
             previewModel.head.visible = false;
             previewModel.body.visible = false;
             previewModel.leftArm.visible = false;
