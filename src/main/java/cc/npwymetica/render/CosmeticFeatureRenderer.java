@@ -65,10 +65,12 @@ public final class CosmeticFeatureRenderer
         PlayerEntityModel model = getContextModel();
 
         List<EquippedCosmetic> renderList;
-        if (localPlayer && (manager.isCosmeticOnlyPreview() || queuedCosmeticPreview)) {
-            Cosmetic previewCosmetic = queuedCosmeticPreview
-                    ? manager.getCosmetic(manager.getGuiPreviewCosmeticId(state.id))
-                    : manager.getPreviewCosmetic();
+        Cosmetic queuedPreviewCosmetic = queuedCosmeticPreview
+                ? manager.getCosmetic(manager.getGuiPreviewCosmeticId(state.id)) : null;
+        if (localPlayer && (manager.isCosmeticOnlyPreview()
+                || (queuedCosmeticPreview && queuedPreviewCosmetic != null))) {
+            Cosmetic previewCosmetic = queuedPreviewCosmetic != null
+                    ? queuedPreviewCosmetic : manager.getPreviewCosmetic();
             renderList = previewCosmetic == null
                     ? new ArrayList<>()
                     : new ArrayList<>(List.of(new EquippedCosmetic(previewCosmetic)));
