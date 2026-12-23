@@ -43,6 +43,8 @@ public final class EmoteScreen extends Screen {
         maxScroll = Math.max(0, emotes.size() * rowHeight - Math.max(0, listBottom - listTop));
         scrollOffset = Math.max(0, Math.min(scrollOffset, maxScroll));
 
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Stop"), button -> stopPlayerEmote())
+                .dimensions(width - 160, 10, 68, 20).build());
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Done"), button -> {
             if (selectedId != null) EmoteManager.setTitleScreenEmote(selectedId);
             EmoteManager.clearPreview();
@@ -63,6 +65,8 @@ public final class EmoteScreen extends Screen {
         if (client == null || client.player == null) return;
         int entityId = client.player.getId();
         EmoteManager.stop(entityId);
+        selectedId = null;
+        EmoteManager.clearPreview();
         if (ClientPlayNetworking.canSend(EmotePayload.ID)) {
             ClientPlayNetworking.send(new EmotePayload(entityId, "stop"));
         }
