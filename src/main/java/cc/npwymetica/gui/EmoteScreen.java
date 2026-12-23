@@ -102,23 +102,19 @@ public final class EmoteScreen extends Screen {
             context.disableScissor();
         }
 
-        if (selectedId != null) {
-            EmoteManager.setPreview(selectedId);
-            var cosmetics = cc.npwymetica.cosmetic.CosmeticManager.getInstance();
-            cosmetics.setGuiPreviewRendering(true);
-            try {
-                if (client != null && client.player == null) {
-                    PlayerPreview.drawTitleScreen(context, panelX + 8, panelY + 8,
-                            panelX + panelWidth - 8, panelY + panelHeight - 8,
-                            Math.min(100, Math.max(32, panelHeight / 2)), delta);
-                } else {
-                    PlayerPreview.draw(context, panelX + 8, panelY + 8,
-                            panelX + panelWidth - 8, panelY + panelHeight - 8,
-                            Math.min(100, Math.max(32, panelHeight / 2)), mouseX, mouseY, delta);
-                }
-            } finally {
-                cosmetics.setGuiPreviewRendering(false);
-            }
+        if (selectedId != null) EmoteManager.setPreview(selectedId);
+        else EmoteManager.clearPreview();
+        PlayerPreview.drawTitleScreen(context, panelX + 8, panelY + 8,
+                panelX + panelWidth - 8, panelY + panelHeight - 8,
+                Math.min(84, Math.max(32, panelHeight / 2)), delta);
+
+        int trackX = panelX - 5, trackTop = listTop, trackHeight = Math.max(1, listBottom - listTop);
+        int contentHeight = Math.max(trackHeight, emotes.size() * rowHeight);
+        context.fill(trackX, trackTop, trackX + 3, listBottom, 0x663F4654);
+        if (maxScroll > 0) {
+            int thumbHeight = Math.max(18, trackHeight * trackHeight / contentHeight);
+            int thumbY = trackTop + (trackHeight - thumbHeight) * scrollOffset / maxScroll;
+            context.fill(trackX, thumbY, trackX + 3, thumbY + thumbHeight, 0xFFFFD34E);
         }
     }
 
