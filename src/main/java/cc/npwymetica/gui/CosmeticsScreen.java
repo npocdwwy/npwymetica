@@ -49,11 +49,25 @@ public class CosmeticsScreen extends Screen {
     protected void init() {
         // Minimal accessory gallery: no text-heavy toolbar or player panel.
         compactLayout = true;
-        showPreview = false;
+        showPreview = true;
         listX = 20;
-        listWidth = Math.max(72, this.width - 40);
+        listWidth = Math.max(72, this.width - 176);
         rowHeight = 120;
-        contentTop = 12;
+        contentTop = 42;
+
+        int navY = 10;
+        int navW = Math.max(44, Math.min(86, (this.width - 52) / 4));
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Back"), b -> close())
+                .dimensions(12, navY, navW, 20).build());
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Background"), b -> {
+            if (client != null) client.setScreen(new BackgroundScreen(this));
+        }).dimensions(18 + navW, navY, navW, 20).build());
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Emote"), b -> {
+            if (client != null) client.setScreen(new EmoteScreen(this));
+        }).dimensions(24 + navW * 2, navY, navW, 20).build());
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Playlist"), b -> {
+            if (client != null) client.setScreen(new MusicScreen(this));
+        }).dimensions(30 + navW * 3, navY, navW, 20).build());
 
         List<Cosmetic> list = filtered();
         int row = 0;
@@ -66,7 +80,7 @@ public class CosmeticsScreen extends Screen {
             }
 
             boolean equipped = manager.isEquipped(id);
-            String label = (equipped ? "[E] " : "") + cos.getDisplayName();
+            String label = cos.getDisplayName();
 
             addCompactRow(id, label, equipped, rowY);
             row++;
@@ -117,11 +131,9 @@ public class CosmeticsScreen extends Screen {
     }
 
     private void addCompactRow(String id, String label, boolean equipped, int y) {
-        String[] actions = equipped
-                ? new String[]{"Equip", "Pos", "Anim", "Copy", "Paste"}
-                : new String[]{"Equip", "View"};
+        String[] actions = new String[]{"Edit"};
         int gap = 4;
-        boolean splitActions = equipped && listWidth < 390;
+        boolean splitActions = false;
         int firstRowCount = splitActions ? 3 : actions.length;
         int firstRowWidth = splitActions
                 ? Math.max(1, (listWidth - gap * 2) / firstRowCount)
@@ -136,10 +148,10 @@ public class CosmeticsScreen extends Screen {
             int buttonWidth = splitActions
                     ? (secondRow ? Math.max(32, (listWidth - gap) / 2) : Math.max(32, firstRowWidth))
                     : Math.max(32, firstRowWidth);
-            int buttonY = splitActions && secondRow ? y + 94 : y + 72;
+            int buttonY = y + 72;
             this.addDrawableChild(ButtonWidget.builder(Text.literal(action), btn -> {
                 switch (currentAction) {
-                    case "Equip" -> toggleEquip(id);
+                    case "Edit" -> openTransform(id);
                     case "Pos" -> openTransform(id);
                     case "Anim" -> {
                         manager.cycleAnimation(id);
@@ -161,9 +173,8 @@ public class CosmeticsScreen extends Screen {
                             status("Clipboard empty");
                         }
                     }
-                    case "View" -> { previewId = id; }
                 }
-            }).dimensions(x, buttonY, buttonWidth, splitActions ? 16 : 18).build());
+            }).dimensions(x, buttonY, Math.min(72, listWidth), 18).build());
             x += buttonWidth + gap;
         }
     }
@@ -221,6 +232,7 @@ public class CosmeticsScreen extends Screen {
         // Thumbnails occupy their own column and are drawn after the screen
         // background, without covering the action buttons below each model.
         drawModelThumbnails(context, mouseX, mouseY, delta);
+        if (showPreview) renderPreview(context, mouseX, mouseY, delta);
     }
 
     private void drawModelThumbnails(DrawContext context, int mouseX, int mouseY, float delta) {
@@ -275,6 +287,21 @@ public class CosmeticsScreen extends Screen {
         }
 
 
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && mouseX >= listX && mouseX < listX + 72) {
+            List<Cosmetic> list = filtered();
+            for (int i = 0; i < list.size(); i++) {
+                int y = contentTop + i * rowHeight - scrollOffset;
+                if (mouseY >= y + 2 && mouseY <= y + 70) {
+                    toggleEquip(list.get(i).id);
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
