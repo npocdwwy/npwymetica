@@ -63,7 +63,10 @@ public final class PlayerPreview {
         java.util.UUID uuid = session.getUuidOrNull();
         if (uuid == null) uuid = java.util.UUID.nameUUIDFromBytes(
                 session.getUsername().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        com.mojang.authlib.GameProfile profile = new com.mojang.authlib.GameProfile(uuid, session.getUsername());
+        // Use the authenticated profile, which includes the texture property when
+        // available. Rebuilding it from username/UUID discards that property and
+        // can leave the title screen stuck on the default Steve texture.
+        com.mojang.authlib.GameProfile profile = client.getGameProfile();
         // Prefer the skin texture extracted from the actual local player.
         // This preserves skins supplied by custom launchers or servers that
         // are not available through Mojang's session profile lookup.
@@ -77,9 +80,19 @@ public final class PlayerPreview {
                 // SkinProvider exposes a Supplier, not a CompletableFuture.
                 // Resolve it off the render thread so title/menu screens never block.
                 java.util.concurrent.CompletableFuture.runAsync(() -> {
-                    var textures = client.getSkinProvider().supplySkinTextures(profile, true).get();
-                    cachedTitleSkinState.skinTextures = textures;
-                    cachedTitleSkinReady = textures != null;
+                    try {
+                        var textures = client.getSkinProvider().supplySkinTextures(profile, true).get();
+                        if (textures != null) {
+                            cachedTitleSkinState.skinTextures = textures;
+                            cachedTitleSkinReady = true;
+                        } else {
+                            requestedSkinOwner = null;
+                        }
+                    } catch (Throwable error) {
+                        // Permit a later retry instead of permanently caching a failed request.
+                        requestedSkinOwner = null;
+                        cc.npwymetica.Npwymetica.LOGGER.warn("Could not load title-screen player skin", error);
+                    }
                 });
             }
             if (cachedTitleSkinReady && cachedTitleSkinState.skinTextures != null)
