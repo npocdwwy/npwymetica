@@ -48,8 +48,8 @@ public abstract class TitleScreenMixin {
 
         if (panelWidth < 150) {
             int buttonWidth = panelWidth - 12;
-            int buttonY = panelY + panelHeight - (buttonHeight * 3 + gap * 2) - 7;
-            accessor.npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button ->
+            int buttonY = panelY + panelHeight - (buttonHeight * 4 + gap * 3) - 7;
+            accessor.npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Playlist"), button ->
                     MinecraftClient.getInstance().setScreen(new MusicScreen(parent)))
                     .dimensions(PANEL_X + 6, buttonY, buttonWidth, buttonHeight).build());
             accessor.npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Style"), button ->
@@ -57,12 +57,14 @@ public abstract class TitleScreenMixin {
                     .dimensions(PANEL_X + 6, buttonY + buttonHeight + gap, buttonWidth, buttonHeight).build());
             accessor.npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Emotes"), button ->
                     MinecraftClient.getInstance().setScreen(new EmoteScreen(parent)))
-                    .dimensions(PANEL_X + 6, buttonY + (buttonHeight + gap) * 2,
-                            buttonWidth, buttonHeight).build());
+                    .dimensions(PANEL_X + 6, buttonY + (buttonHeight + gap) * 2, buttonWidth, buttonHeight).build());
+            accessor.npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Background"), button ->
+                    MinecraftClient.getInstance().setScreen(new cc.npwymetica.gui.BackgroundScreen(parent)))
+                    .dimensions(PANEL_X + 6, buttonY + (buttonHeight + gap) * 3, buttonWidth, buttonHeight).build());
         } else {
             int buttonY = panelY + panelHeight - (buttonHeight * 2 + gap) - 7;
             int buttonWidth = (panelWidth - 18 - gap) / 2;
-            accessor.npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button ->
+            accessor.npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Playlist"), button ->
                     MinecraftClient.getInstance().setScreen(new MusicScreen(parent)))
                     .dimensions(PANEL_X + 6, buttonY, buttonWidth, buttonHeight).build());
             accessor.npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Style"), button ->
@@ -70,8 +72,11 @@ public abstract class TitleScreenMixin {
                     .dimensions(PANEL_X + 6 + buttonWidth + gap, buttonY, buttonWidth, buttonHeight).build());
             accessor.npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Emotes"), button ->
                     MinecraftClient.getInstance().setScreen(new EmoteScreen(parent)))
-                    .dimensions(PANEL_X + 6, buttonY + buttonHeight + gap,
-                            panelWidth - 12, buttonHeight).build());
+                    .dimensions(PANEL_X + 6, buttonY + buttonHeight + gap, buttonWidth, buttonHeight).build());
+            accessor.npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Background"), button ->
+                    MinecraftClient.getInstance().setScreen(new cc.npwymetica.gui.BackgroundScreen(parent)))
+                    .dimensions(PANEL_X + 6 + buttonWidth + gap, buttonY + buttonHeight + gap,
+                            buttonWidth, buttonHeight).build());
         }
     }
 
@@ -109,7 +114,7 @@ public abstract class TitleScreenMixin {
         int panelHeight = panelHeight(height);
         int panelY = panelY(height, panelHeight);
         int panelBottom = panelY + panelHeight;
-        int buttonBandHeight = panelWidth < 150 ? 3 * 16 + 2 * 3 : 2 * 16 + 3;
+        int buttonBandHeight = panelWidth < 150 ? 4 * 16 + 3 * 3 : 2 * 16 + 3;
         int previewTop = panelY + 8;
         int previewBottom = panelBottom - buttonBandHeight - 14;
         int previewSize = Math.min(132, Math.max(64, (previewBottom - previewTop) * 2 / 3));
