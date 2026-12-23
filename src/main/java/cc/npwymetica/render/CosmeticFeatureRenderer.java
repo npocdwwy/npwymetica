@@ -49,10 +49,12 @@ public final class CosmeticFeatureRenderer
                        float limbDistance) {
         MinecraftClient client = MinecraftClient.getInstance();
         CosmeticManager manager = CosmeticManager.getInstance();
-        boolean guiPreview = manager.isGuiPreviewRendering();
+        boolean queuedCosmeticPreview = manager.isGuiPreviewEntity(state.id);
+        boolean guiPreview = manager.isGuiPreviewRendering() || queuedCosmeticPreview;
         if (client.player == null && !guiPreview) return;
 
-        boolean localPlayer = guiPreview || client.player.getId() == state.id;
+        boolean localPlayer = guiPreview
+                || (client.player != null && client.player.getId() == state.id);
         boolean playerInvisible = state.invisible;
         boolean firstPersonSelf = !guiPreview && localPlayer
                 && client.options.getPerspective().isFirstPerson();
@@ -63,8 +65,10 @@ public final class CosmeticFeatureRenderer
         PlayerEntityModel model = getContextModel();
 
         List<EquippedCosmetic> renderList;
-        if (localPlayer && manager.isCosmeticOnlyPreview()) {
-            Cosmetic previewCosmetic = manager.getPreviewCosmetic();
+        if (localPlayer && (manager.isCosmeticOnlyPreview() || queuedCosmeticPreview)) {
+            Cosmetic previewCosmetic = queuedCosmeticPreview
+                    ? manager.getCosmetic(manager.getGuiPreviewCosmeticId(state.id))
+                    : manager.getPreviewCosmetic();
             renderList = previewCosmetic == null
                     ? new ArrayList<>()
                     : new ArrayList<>(List.of(new EquippedCosmetic(previewCosmetic)));
