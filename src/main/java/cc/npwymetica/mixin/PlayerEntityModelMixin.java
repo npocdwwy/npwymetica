@@ -62,6 +62,18 @@ public abstract class PlayerEntityModelMixin {
                 rightArm.pitch = -2.65f + wave * 0.16f;
                 rightArm.yaw = -0.25f;
             }
+            case "heart" -> {
+                // Bring both forearms inward at chest height to form a heart silhouette.
+                // A restrained pulse keeps the pose readable without turning it into a dance.
+                float pulse = (float) Math.sin(t * 3.2f) * 0.035f;
+                leftArm.pitch = -1.05f - pulse;
+                rightArm.pitch = -1.05f - pulse;
+                leftArm.yaw = 0.10f;
+                rightArm.yaw = -0.10f;
+                leftArm.roll = -0.72f;
+                rightArm.roll = 0.72f;
+                head.roll = -0.08f;
+            }
             case "cheer" -> {
                 leftArm.pitch = -2.8f;
                 rightArm.pitch = -2.8f;
