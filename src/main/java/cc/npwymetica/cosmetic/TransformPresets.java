@@ -14,8 +14,8 @@ public final class TransformPresets {
 
     static {
         PRESETS.put("Default", new Transform());
-        PRESETS.put("Hat", new Transform(0, 8, 0, 0, 0, 0, 1, 1, 1));
-        PRESETS.put("Hat High", new Transform(0, 10, 0, 0, 0, 0, 1, 1, 1));
+        PRESETS.put("Hat", new Transform(0, -8, 0, 0, 0, 0, 1, 1, 1));
+        PRESETS.put("Hat High", new Transform(0, -10, 0, 0, 0, 0, 1, 1, 1));
         PRESETS.put("Wings Back", new Transform(0, 2, 2, 0, 0, 0, 1, 1, 1));
         PRESETS.put("Wings Wide", new Transform(0, 2, 3, 0, 0, 0, 1.15f, 1.15f, 1.15f));
         PRESETS.put("Shoulder L", new Transform(4, 0, 0, 0, 0, 0, 0.85f, 0.85f, 0.85f));
