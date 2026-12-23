@@ -12,7 +12,6 @@ import java.util.List;
 public final class BackgroundScreen extends Screen {
     private final Screen parent;
     private final BackgroundManager backgrounds = BackgroundManager.getInstance();
-    private boolean showingVideos;
     private int fileScroll;
     private int playlistScroll;
     private List<String> files = List.of();
@@ -33,76 +32,48 @@ public final class BackgroundScreen extends Screen {
         int rightX = leftX + leftWidth + 12;
         int rightWidth = Math.max(80, usableWidth - leftWidth - 12);
 
-        int sourceButtonWidth = Math.min(112, Math.max(68, (width - 40) * 34 / 100));
-        int folderButtonWidth = Math.min(72, Math.max(48, (width - 40) * 22 / 100));
-        int reloadButtonWidth = Math.min(64, Math.max(48, (width - 40) * 20 / 100));
-        int doneButtonWidth = Math.min(64, Math.max(48, (width - 40) * 20 / 100));
-        int sourceX = 8;
-        int folderX = sourceX + sourceButtonWidth + 4;
-        int reloadX = folderX + folderButtonWidth + 4;
-        int doneX = width - doneButtonWidth - 8;
+        int folderWidth = Math.min(72, Math.max(48, (width - 40) * 25 / 100));
+        int reloadWidth = Math.min(64, Math.max(48, (width - 40) * 22 / 100));
+        int doneWidth = Math.min(64, Math.max(48, (width - 40) * 22 / 100));
+        int folderX = 8;
+        int reloadX = folderX + folderWidth + 4;
+        int doneX = width - doneWidth - 8;
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Source: " + backgrounds.getMode()), b -> {
-            String[] modes = {"AUTO", "IMAGES", "VIDEOS"};
-            int i = java.util.Arrays.asList(modes).indexOf(backgrounds.getMode());
-            backgrounds.setMode(modes[(i + 1) % modes.length]);
-            clearAndInit();
-        }).dimensions(sourceX, 8, sourceButtonWidth, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Folder"), b -> {
+        this.addDrawableChild(ButtonWidget.builder(Text.literal("Image folder"), b -> {
             try {
-                java.nio.file.Files.createDirectories(backgrounds.getMediaDirectory(showingVideos));
-                net.minecraft.util.Util.getOperatingSystem().open(backgrounds.getMediaDirectory(showingVideos).toFile());
-            } catch (Exception ignored) {
-            }
-        }).dimensions(folderX, 8, folderButtonWidth, 20).build());
+                java.nio.file.Files.createDirectories(backgrounds.getMediaDirectory(false));
+                net.minecraft.util.Util.getOperatingSystem().open(backgrounds.getMediaDirectory(false).toFile());
+            } catch (Exception ignored) {}
+        }).dimensions(folderX, 8, folderWidth, 20).build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Reload"), b -> {
             backgrounds.reloadMediaFiles();
             clearAndInit();
-        }).dimensions(reloadX, 8, Math.max(40, Math.min(reloadButtonWidth, doneX - reloadX - 4)), 20).build());
+        }).dimensions(reloadX, 8, Math.max(40, Math.min(reloadWidth, doneX - reloadX - 4)), 20).build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Done"), b -> {
             if (client != null) client.setScreen(parent);
-        }).dimensions(doneX, 8, doneButtonWidth, 20).build());
+        }).dimensions(doneX, 8, doneWidth, 20).build());
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Images: " + backgrounds.getImagePlayback()), b -> {
             backgrounds.setPlayback(false, nextPlayback(backgrounds.getImagePlayback()));
             clearAndInit();
         }).dimensions(18, 38, Math.min(150, leftWidth), 20).build());
 
-        int videoControlWidth = Math.max(36, Math.min(110, (rightWidth - 6) / 2));
-        int libraryToggleWidth = Math.max(36, rightWidth - videoControlWidth - 6);
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Videos: " + backgrounds.getVideoPlayback()), b -> {
-            backgrounds.setPlayback(true, nextPlayback(backgrounds.getVideoPlayback()));
-            clearAndInit();
-        }).dimensions(rightX, 38, videoControlWidth, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal(showingVideos ? "Images" : "Videos"), b -> {
-            showingVideos = !showingVideos;
-            fileScroll = 0;
-            clearAndInit();
-        }).dimensions(rightX + videoControlWidth + 6, 38, libraryToggleWidth, 20).build());
-
-        files = showingVideos ? backgrounds.getVideos() : backgrounds.getImages();
+        files = backgrounds.getImages();
         playlist = new ArrayList<>();
-        for (String name : backgrounds.getImages()) if (backgrounds.isInPlaylist(false, name)) playlist.add("[IMG] " + name);
-        for (String name : backgrounds.getVideos()) if (backgrounds.isInPlaylist(true, name)) playlist.add("[VID] " + name);
+        for (String name : files) if (backgrounds.isInPlaylist(false, name)) playlist.add(name);
 
         int rowHeight = 25;
         int visibleRows = Math.max(1, (height - top - 42) / rowHeight);
-        int maxFileStart = Math.max(0, files.size() - visibleRows);
-        fileScroll = Math.max(0, Math.min(fileScroll, maxFileStart));
-        int maxPlaylistStart = Math.max(0, playlist.size() - visibleRows);
-        playlistScroll = Math.max(0, Math.min(playlistScroll, maxPlaylistStart));
+        fileScroll = Math.max(0, Math.min(fileScroll, Math.max(0, files.size() - visibleRows)));
+        playlistScroll = Math.max(0, Math.min(playlistScroll, Math.max(0, playlist.size() - visibleRows)));
 
         for (int i = 0; i < Math.min(visibleRows, playlist.size() - playlistScroll); i++) {
-            String label = playlist.get(playlistScroll + i);
-            boolean video = label.startsWith("[VID] ");
-            String name = label.substring(6);
+            String name = playlist.get(playlistScroll + i);
             int y = top + i * rowHeight;
-            this.addDrawableChild(ButtonWidget.builder(Text.literal("− " + trim(label, leftWidth - 48)), b -> {
-                backgrounds.togglePlaylist(video, name);
+            this.addDrawableChild(ButtonWidget.builder(Text.literal("− " + trim(name, leftWidth - 48)), b -> {
+                backgrounds.togglePlaylist(false, name);
                 clearAndInit();
             }).dimensions(leftX, y, leftWidth, 21).build());
         }
@@ -110,16 +81,15 @@ public final class BackgroundScreen extends Screen {
         for (int i = 0; i < Math.min(visibleRows, files.size() - fileScroll); i++) {
             String name = files.get(fileScroll + i);
             int y = top + i * rowHeight;
-            boolean video = showingVideos;
             int selectWidth = Math.min(72, Math.max(1, (rightWidth - 5) / 2));
             this.addDrawableChild(ButtonWidget.builder(Text.literal("Select"), b -> {
-                backgrounds.selectFile(video, name);
+                backgrounds.selectFile(false, name);
                 clearAndInit();
             }).dimensions(rightX, y, selectWidth, 21).build());
             int playlistButtonWidth = Math.max(1, rightWidth - selectWidth - 5);
             this.addDrawableChild(ButtonWidget.builder(Text.literal(
-                    backgrounds.isInPlaylist(video, name) ? "In list" : "+ List"), b -> {
-                backgrounds.togglePlaylist(video, name);
+                    backgrounds.isInPlaylist(false, name) ? "In list" : "+ List"), b -> {
+                backgrounds.togglePlaylist(false, name);
                 clearAndInit();
             }).dimensions(rightX + selectWidth + 5, y, playlistButtonWidth, 21).build());
         }
@@ -150,16 +120,15 @@ public final class BackgroundScreen extends Screen {
         leftWidth = Math.min(leftWidth, usableWidth - 92);
         int rightX = 18 + leftWidth + 12;
         context.drawTextWithShadow(textRenderer, Text.literal("PLAYLIST"), 18, 64, 0xFFB5EEFF);
-        context.drawTextWithShadow(textRenderer, Text.literal(showingVideos ? "VIDEO LIBRARY" : "IMAGE LIBRARY"),
-                rightX, 64, 0xFFB5EEFF);
+        context.drawTextWithShadow(textRenderer, Text.literal("IMAGE LIBRARY"), rightX, 64, 0xFFB5EEFF);
         context.fill(14, 74, 18 + leftWidth, height - 24, 0x55303040);
         context.fill(rightX - 4, 74, width - 14, height - 24, 0x55303040);
         if (playlist.isEmpty()) {
-            context.drawTextWithShadow(textRenderer, Text.literal("Playlist is empty. Add files from the library."),
+            context.drawTextWithShadow(textRenderer, Text.literal("Playlist is empty. Add images from the library."),
                     24, 88, 0xFFBBBBBB);
         }
         if (files.isEmpty()) {
-            context.drawTextWithShadow(textRenderer, Text.literal("No supported media found."),
+            context.drawTextWithShadow(textRenderer, Text.literal("No supported images found."),
                     rightX + 8, 88, 0xFFBBBBBB);
         } else {
             int rowHeight = 25;
@@ -175,7 +144,7 @@ public final class BackgroundScreen extends Screen {
                 }
             }
         }
-        context.drawTextWithShadow(textRenderer, Text.literal("Scroll to browse. Select plays one file; + List adds it to rotation."),
+        context.drawTextWithShadow(textRenderer, Text.literal("Scroll to browse. Select an image or add it to the playlist."),
                 18, height - 16, 0xFFAAAAAA);
     }
 
