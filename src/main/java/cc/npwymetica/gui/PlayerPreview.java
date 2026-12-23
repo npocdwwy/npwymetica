@@ -113,15 +113,10 @@ public final class PlayerPreview {
         manager.setGuiPreviewRendering(true);
         manager.setCosmeticOnlyPreview(true);
         try {
-            if (client.player == null) {
-                // Mod Menu opens this screen from the title menu, where there is
-                // no ClientPlayerEntity. Use the profile render state and hide
-                // its body so the cosmetic feature renderer draws the accessory alone.
-                drawTitleScreen(context, x1, y1, x2, y2, size, tickDelta);
-            } else {
-                InventoryScreen.drawEntity(context, x1, y1, x2, y2, size, 0.0625f,
-                        mouseX, mouseY, client.player);
-            }
+            // Use a fresh profile render state in every screen context.
+            // This works both from Mod Menu (no client player) and in-world,
+            // and hides the player body so only the selected accessory is visible.
+            drawTitleScreen(context, x1, y1, x2, y2, size, tickDelta);
         } finally {
             manager.setCosmeticOnlyPreview(false);
             manager.setGuiPreviewRendering(false);
