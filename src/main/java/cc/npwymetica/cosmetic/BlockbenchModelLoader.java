@@ -214,6 +214,13 @@ public final class BlockbenchModelLoader {
                         getF(t, "scaleX", 1), getF(t, "scaleY", 1), getF(t, "scaleZ", 1)
                 );
             }
+            // Blockbench Generic Model coordinates are centered on the
+            // attachment pivot. A Minecraft head's top surface is at Y=-8,
+            // so a zero-offset hat otherwise intersects the head mesh.
+            if (cos.type == CosmeticType.HAT && cos.attachPoint == AttachPoint.HEAD
+                    && Math.abs(cos.defaultTransform.offsetY) < 0.001f) {
+                cos.defaultTransform.offsetY = -8.0f;
+            }
             // Render flags
             if (meta.has("glow")) cos.renderFlags.glow = meta.get("glow").getAsBoolean();
             if (meta.has("cull")) cos.renderFlags.cull = meta.get("cull").getAsBoolean();
