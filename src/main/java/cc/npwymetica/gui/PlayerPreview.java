@@ -44,13 +44,13 @@ public final class PlayerPreview {
         net.minecraft.client.render.entity.state.PlayerEntityRenderState state =
                 new net.minecraft.client.render.entity.state.PlayerEntityRenderState();
         var session = client.getSession();
-        java.util.UUID uuid = session.getUuidOrNull();
-        if (uuid == null) uuid = java.util.UUID.nameUUIDFromBytes(
-                session.getUsername().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        com.mojang.authlib.GameProfile profile = new com.mojang.authlib.GameProfile(uuid, session.getUsername());
+        // Use the complete authenticated session profile, including its
+        // texture properties. Rebuilding a profile from UUID + username
+        // drops those properties and can make the preview fall back to Steve.
+        com.mojang.authlib.GameProfile profile = session.getProfile();
         try {
             state.skinTextures = client.getSkinProvider().supplySkinTextures(profile, true).get();
-        } catch (RuntimeException ignored) {
+        } catch (Exception ignored) {
             state.skinTextures = null;
         }
         // Some launchers or offline sessions can return no skin without throwing.
