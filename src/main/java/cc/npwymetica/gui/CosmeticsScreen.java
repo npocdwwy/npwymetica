@@ -9,6 +9,7 @@ import cc.npwymetica.cosmetic.Transform;
 import cc.npwymetica.pack.PackManager;
 import cc.npwymetica.sync.CosmeticSyncManager;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -290,8 +291,10 @@ public class CosmeticsScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && mouseX >= listX && mouseX < listX + 72) {
+    public boolean mouseClicked(Click click, boolean doubled) {
+        double mouseX = click.x();
+        double mouseY = click.y();
+        if (click.button() == 0 && mouseX >= listX && mouseX < listX + 72) {
             List<Cosmetic> list = filtered();
             for (int i = 0; i < list.size(); i++) {
                 int y = contentTop + i * rowHeight - scrollOffset;
@@ -301,7 +304,7 @@ public class CosmeticsScreen extends Screen {
                 }
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(click, doubled);
     }
 
     @Override
