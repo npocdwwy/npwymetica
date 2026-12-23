@@ -18,107 +18,105 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(TitleScreen.class)
 public abstract class TitleScreenMixin {
+    private static final int PANEL_X = 8;
+
+    private static int panelWidth(int screenWidth) {
+        return Math.min(172, Math.max(112, screenWidth / 4));
+    }
+
+    private static int panelHeight(int screenHeight) {
+        return Math.min(276, screenHeight - 48);
+    }
+
+    private static int panelY(int screenHeight, int height) {
+        return Math.max(24, (screenHeight - height) / 2);
+    }
+
     @Inject(method = "init", at = @At("TAIL"))
     private void npwymetica$addQuickAccessButtons(CallbackInfo ci) {
         Screen parent = (Screen)(Object)this;
+        ScreenAccessor accessor = (ScreenAccessor)(Object)this;
+        int width = accessor.npwymetica$getWidth();
+        int height = accessor.npwymetica$getHeight();
+        if (width < 320 || height < 220) return;
 
-        if (((ScreenAccessor)(Object)this).npwymetica$getWidth() >= 480 && ((ScreenAccessor)(Object)this).npwymetica$getHeight() >= 280) {
-            int panelWidth = Math.min(190, Math.max(120, ((ScreenAccessor)(Object)this).npwymetica$getWidth() / 4));
-            int panelHeight = Math.min(276, ((ScreenAccessor)(Object)this).npwymetica$getHeight() - 72);
-            int panelX = 12;
-            int panelY = Math.max(36, (((ScreenAccessor)(Object)this).npwymetica$getHeight() - panelHeight) / 2);
-            if (panelWidth < 150) {
-                int buttonY = panelY + panelHeight - 70;
-                int buttonWidth = panelWidth - 12;
-                ((ScreenAccessor)(Object)this).npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button ->
-                        MinecraftClient.getInstance().setScreen(new MusicScreen(parent)))
-                        .dimensions(panelX + 6, buttonY, buttonWidth, 20).build());
-                ((ScreenAccessor)(Object)this).npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Style"), button ->
-                        MinecraftClient.getInstance().setScreen(new CosmeticsScreen()))
-                        .dimensions(panelX + 6, buttonY + 22, buttonWidth, 20).build());
-                ((ScreenAccessor)(Object)this).npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Emotes"), button ->
-                        MinecraftClient.getInstance().setScreen(new EmoteScreen(parent)))
-                        .dimensions(panelX + 6, buttonY + 44, buttonWidth, 20).build());
-            } else {
-                int buttonY = panelY + panelHeight - 48;
-                int gap = 5;
-                int buttonWidth = (panelWidth - 18 - gap) / 2;
-                ((ScreenAccessor)(Object)this).npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button ->
-                        MinecraftClient.getInstance().setScreen(new MusicScreen(parent)))
-                        .dimensions(panelX + 6, buttonY, buttonWidth, 20).build());
-                ((ScreenAccessor)(Object)this).npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Style"), button ->
-                        MinecraftClient.getInstance().setScreen(new CosmeticsScreen()))
-                        .dimensions(panelX + 6 + buttonWidth + gap, buttonY, buttonWidth, 20).build());
-                ((ScreenAccessor)(Object)this).npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Emotes"), button ->
-                        MinecraftClient.getInstance().setScreen(new EmoteScreen(parent)))
-                        .dimensions(panelX + 6, buttonY + 23, panelWidth - 12, 20).build());
-            }
-        } else if (((ScreenAccessor)(Object)this).npwymetica$getHeight() >= 360) {
-            // On narrow screens put shortcuts below the vanilla menu group.
-            int buttonWidth = 64;
-            int startX = 8;
-            int startY = ((ScreenAccessor)(Object)this).npwymetica$getHeight() - 76;
-            ((ScreenAccessor)(Object)this).npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button ->
+        int panelWidth = panelWidth(width);
+        int panelHeight = panelHeight(height);
+        int panelY = panelY(height, panelHeight);
+        int buttonHeight = 16;
+        int gap = 3;
+
+        if (panelWidth < 150) {
+            int buttonWidth = panelWidth - 12;
+            int buttonY = panelY + panelHeight - (buttonHeight * 3 + gap * 2) - 7;
+            accessor.npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button ->
                     MinecraftClient.getInstance().setScreen(new MusicScreen(parent)))
-                    .dimensions(startX, startY, buttonWidth, 20).build());
-            ((ScreenAccessor)(Object)this).npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Style"), button ->
+                    .dimensions(PANEL_X + 6, buttonY, buttonWidth, buttonHeight).build());
+            accessor.npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Style"), button ->
                     MinecraftClient.getInstance().setScreen(new CosmeticsScreen()))
-                    .dimensions(startX, startY + 24, buttonWidth, 20).build());
-            ((ScreenAccessor)(Object)this).npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Emotes"), button ->
+                    .dimensions(PANEL_X + 6, buttonY + buttonHeight + gap, buttonWidth, buttonHeight).build());
+            accessor.npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Emotes"), button ->
                     MinecraftClient.getInstance().setScreen(new EmoteScreen(parent)))
-                    .dimensions(startX, startY + 48, buttonWidth, 20).build());
+                    .dimensions(PANEL_X + 6, buttonY + (buttonHeight + gap) * 2,
+                            buttonWidth, buttonHeight).build());
+        } else {
+            int buttonY = panelY + panelHeight - (buttonHeight * 2 + gap) - 7;
+            int buttonWidth = (panelWidth - 18 - gap) / 2;
+            accessor.npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Music"), button ->
+                    MinecraftClient.getInstance().setScreen(new MusicScreen(parent)))
+                    .dimensions(PANEL_X + 6, buttonY, buttonWidth, buttonHeight).build());
+            accessor.npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Style"), button ->
+                    MinecraftClient.getInstance().setScreen(new CosmeticsScreen()))
+                    .dimensions(PANEL_X + 6 + buttonWidth + gap, buttonY, buttonWidth, buttonHeight).build());
+            accessor.npwymetica$addDrawableChild(ButtonWidget.builder(Text.literal("Emotes"), button ->
+                    MinecraftClient.getInstance().setScreen(new EmoteScreen(parent)))
+                    .dimensions(PANEL_X + 6, buttonY + buttonHeight + gap,
+                            panelWidth - 12, buttonHeight).build());
         }
     }
 
     @Inject(method = "render", at = @At("HEAD"))
     private void npwymetica$renderCharacterCardBackground(DrawContext context, int mouseX, int mouseY,
                                                            float delta, CallbackInfo ci) {
-        if (((ScreenAccessor)(Object)this).npwymetica$getWidth() < 480 || ((ScreenAccessor)(Object)this).npwymetica$getHeight() < 280) return;
-        int panelWidth = Math.min(190, Math.max(120, ((ScreenAccessor)(Object)this).npwymetica$getWidth() / 4));
-        int panelHeight = Math.min(276, ((ScreenAccessor)(Object)this).npwymetica$getHeight() - 72);
-        int panelX = 12;
-        int panelY = Math.max(36, (((ScreenAccessor)(Object)this).npwymetica$getHeight() - panelHeight) / 2);
+        ScreenAccessor accessor = (ScreenAccessor)(Object)this;
+        int width = accessor.npwymetica$getWidth();
+        int height = accessor.npwymetica$getHeight();
+        if (width < 320 || height < 220) return;
+
+        int panelWidth = panelWidth(width);
+        int panelHeight = panelHeight(height);
+        int panelY = panelY(height, panelHeight);
         int panelBottom = panelY + panelHeight;
 
-        // Draw the card before vanilla widgets so it cannot cover the quick-access buttons.
-        context.fill(panelX, panelY, panelX + panelWidth, panelBottom, 0xD910121A);
-        context.fill(panelX, panelY, panelX + panelWidth, panelY + 1, 0xFF83DDF2);
-        context.fill(panelX, panelY, panelX + 1, panelBottom, 0xAA83DDF2);
-        context.fill(panelX + panelWidth - 1, panelY, panelX + panelWidth, panelBottom, 0xAA83DDF2);
-        context.fill(panelX, panelBottom - 1, panelX + panelWidth, panelBottom, 0xAA83DDF2);
+        context.fill(PANEL_X, panelY, PANEL_X + panelWidth, panelBottom, 0xD910121A);
+        context.fill(PANEL_X, panelY, PANEL_X + panelWidth, panelY + 1, 0xFF83DDF2);
+        context.fill(PANEL_X, panelY, PANEL_X + 1, panelBottom, 0xAA83DDF2);
+        context.fill(PANEL_X + panelWidth - 1, panelY, PANEL_X + panelWidth, panelBottom, 0xAA83DDF2);
+        context.fill(PANEL_X, panelBottom - 1, PANEL_X + panelWidth, panelBottom, 0xAA83DDF2);
     }
 
     @Inject(method = "render", at = @At("TAIL"))
     private void npwymetica$renderCharacterPreview(DrawContext context, int mouseX, int mouseY,
                                                     float delta, CallbackInfo ci) {
-        if (((ScreenAccessor)(Object)this).npwymetica$getWidth() < 480 || ((ScreenAccessor)(Object)this).npwymetica$getHeight() < 280) return;
+        ScreenAccessor accessor = (ScreenAccessor)(Object)this;
+        int width = accessor.npwymetica$getWidth();
+        int height = accessor.npwymetica$getHeight();
+        if (width < 320 || height < 220) return;
 
         EmoteManager.setPreview(EmoteManager.getTitleScreenEmote());
 
-        int panelWidth = Math.min(190, Math.max(120, ((ScreenAccessor)(Object)this).npwymetica$getWidth() / 4));
-        int panelHeight = Math.min(276, ((ScreenAccessor)(Object)this).npwymetica$getHeight() - 72);
-        int panelX = 12;
-        int panelY = Math.max(36, (((ScreenAccessor)(Object)this).npwymetica$getHeight() - panelHeight) / 2);
+        int panelWidth = panelWidth(width);
+        int panelHeight = panelHeight(height);
+        int panelY = panelY(height, panelHeight);
         int panelBottom = panelY + panelHeight;
+        int buttonBandHeight = panelWidth < 150 ? 3 * 16 + 2 * 3 : 2 * 16 + 3;
+        int previewTop = panelY + 8;
+        int previewBottom = panelBottom - buttonBandHeight - 14;
+        int previewSize = Math.min(132, Math.max(64, (previewBottom - previewTop) * 2 / 3));
 
-        // Character details are drawn after vanilla widgets; the card background is drawn at render HEAD.
-        MinecraftClient client = MinecraftClient.getInstance();
-        context.drawCenteredTextWithShadow(client.textRenderer,
-                Text.literal("NPW YMETICA"), panelX + panelWidth / 2, panelY + 8, 0xFFB5EEFF);
-
-        // Reserve separate vertical bands for the model, profile labels and
-        // shortcut buttons. The old previewBottom left the labels underneath
-        // the three vertically stacked buttons on compact GUI scales.
-        int previewBottom = panelBottom - 108;
-        PlayerPreview.drawTitleScreen(context, panelX + 5, panelY + 26,
-                panelX + panelWidth - 5, previewBottom,
-                Math.min(118, Math.max(72, (previewBottom - panelY - 26) / 2)), delta);
-
-        context.drawCenteredTextWithShadow(client.textRenderer,
-                Text.literal(client.getSession().getUsername()),
-                panelX + panelWidth / 2, panelBottom - 96, 0xFFFFFFFF);
-        context.drawCenteredTextWithShadow(client.textRenderer,
-                Text.literal("Emote: " + EmoteManager.getTitleScreenEmote()),
-                panelX + panelWidth / 2, panelBottom - 82, 0xFF9AA6B8);
+        // The preview uses a queued render-state marker so the player and
+        // equipped cosmetics survive until DrawContext flushes entity commands.
+        PlayerPreview.drawTitleScreen(context, PANEL_X + 4, previewTop,
+                PANEL_X + panelWidth - 4, previewBottom, previewSize, delta);
     }
 }
