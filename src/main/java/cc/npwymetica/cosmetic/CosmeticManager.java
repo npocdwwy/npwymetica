@@ -312,6 +312,12 @@ public class CosmeticManager {
                             getFloat(t, "scaleY", cos.defaultTransform.scaleY),
                             getFloat(t, "scaleZ", cos.defaultTransform.scaleZ)
                     );
+                    // Migrate old zero-offset head hats: their Blockbench
+                    // geometry was being drawn through the head volume.
+                    if (cos.type == CosmeticType.HAT && cos.attachPoint == AttachPoint.HEAD
+                            && Math.abs(transform.offsetY) < 0.001f) {
+                        transform.offsetY = -8.0f;
+                    }
                     String anim = t.has("animation") ? t.get("animation").getAsString() : cos.defaultAnimation;
                     RenderFlags flags = cos.renderFlags != null ? cos.renderFlags.copy() : new RenderFlags();
                     if (t.has("glow")) flags.glow = t.get("glow").getAsBoolean();
