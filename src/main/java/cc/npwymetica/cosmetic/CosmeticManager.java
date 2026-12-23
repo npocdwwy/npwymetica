@@ -27,6 +27,8 @@ public class CosmeticManager {
     private String previewCosmeticId;
     private boolean guiPreviewRendering;
     private boolean cosmeticOnlyPreview;
+    private final Map<Integer, String> guiPreviewCosmetics = new LinkedHashMap<>();
+    private int nextGuiPreviewEntityId = Integer.MIN_VALUE + 1024;
 
     private final Path dataDir;
     private final Path cosmeticsDir;
@@ -150,6 +152,22 @@ public class CosmeticManager {
     public boolean isCosmeticOnlyPreview() { return cosmeticOnlyPreview; }
 
     public void setCosmeticOnlyPreview(boolean preview) { cosmeticOnlyPreview = preview; }
+
+    /** Register a stable marker for a queued GUI entity render command. */
+    public int registerGuiPreviewCosmetic(String cosmeticId) {
+        int id = nextGuiPreviewEntityId++;
+        if (guiPreviewCosmetics.size() >= 256) guiPreviewCosmetics.clear();
+        guiPreviewCosmetics.put(id, cosmeticId);
+        return id;
+    }
+
+    public boolean isGuiPreviewEntity(int entityId) {
+        return guiPreviewCosmetics.containsKey(entityId);
+    }
+
+    public String getGuiPreviewCosmeticId(int entityId) {
+        return guiPreviewCosmetics.get(entityId);
+    }
 
     public List<Cosmetic> getAllCosmetics() {
         return new ArrayList<>(available.values());
