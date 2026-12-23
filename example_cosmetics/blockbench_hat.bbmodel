@@ -117,7 +117,7 @@
     "defaultAnimation": "idle",
     "defaultTransform": {
       "offsetX": 0,
-      "offsetY": 8,
+      "offsetY": 0,
       "offsetZ": 0,
       "rotX": 0,
       "rotY": 0,
