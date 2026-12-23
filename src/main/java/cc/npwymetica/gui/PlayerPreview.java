@@ -14,7 +14,8 @@ public final class PlayerPreview {
     private static net.minecraft.client.render.entity.state.PlayerEntityRenderState lastPlayerRenderState;
     private static java.util.UUID lastPlayerSkinOwner;
     private static java.util.UUID requestedSkinOwner;
-    private static java.util.concurrent.CompletableFuture<net.minecraft.client.util.SkinTextures> requestedSkinFuture;
+    private static final net.minecraft.client.render.entity.state.PlayerEntityRenderState cachedTitleSkinState =
+            new net.minecraft.client.render.entity.state.PlayerEntityRenderState();
 
     private PlayerPreview() {}
 
@@ -68,12 +69,14 @@ public final class PlayerPreview {
         if (lastPlayerRenderState != null && uuidMatches(session.getUuidOrNull(), lastPlayerSkinOwner)) {
             state.skinTextures = lastPlayerRenderState.skinTextures;
         } else {
-            if (!uuid.equals(requestedSkinOwner) || requestedSkinFuture == null) {
+            if (!uuid.equals(requestedSkinOwner)) {
                 requestedSkinOwner = uuid;
-                requestedSkinFuture = client.getSkinProvider().supplySkinTextures(profile, true);
+                cachedTitleSkinState.skinTextures = null;
+                client.getSkinProvider().supplySkinTextures(profile, true)
+                        .thenAccept(textures -> cachedTitleSkinState.skinTextures = textures);
             }
-            if (requestedSkinFuture.isDone() && !requestedSkinFuture.isCompletedExceptionally())
-                state.skinTextures = requestedSkinFuture.getNow(null);
+            if (cachedTitleSkinState.skinTextures != null)
+                state.skinTextures = cachedTitleSkinState.skinTextures;
         }
         // Some launchers or offline sessions can return no skin without throwing.
         // Always provide a valid default so the player render state is drawable.
