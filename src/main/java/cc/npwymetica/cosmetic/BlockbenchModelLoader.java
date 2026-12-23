@@ -145,7 +145,7 @@ public final class BlockbenchModelLoader {
                 if (c.has("origin")) {
                     JsonArray origin = c.getAsJsonArray("origin");
                     cube.originX = origin.get(0).getAsFloat();
-                    cube.originY = convertBlockbenchAxes ? -origin.get(1).getAsFloat() : origin.get(1).getAsFloat();
+                    cube.originY = origin.get(1).getAsFloat();
                     cube.originZ = origin.get(2).getAsFloat();
                 }
                 if (c.has("rotation")) {
@@ -511,7 +511,7 @@ public final class BlockbenchModelLoader {
         if (elem.has("origin")) {
             JsonArray origin = elem.getAsJsonArray("origin");
             cube.originX = origin.get(0).getAsFloat();
-            cube.originY = origin.get(1).getAsFloat();
+            cube.originY = convertBlockbenchAxes ? -origin.get(1).getAsFloat() : origin.get(1).getAsFloat();
             cube.originZ = origin.get(2).getAsFloat();
         }
         if (elem.has("rotation")) {
