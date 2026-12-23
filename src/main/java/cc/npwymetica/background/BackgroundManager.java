@@ -260,9 +260,12 @@ public final class BackgroundManager {
     }
 
     public void draw(DrawContext context, int width, int height) {
-        if (imageDirectory == null) ensurePaths();
-
         MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null) return;
+        if (imageDirectory == null) ensurePaths();
+        // Loading screens can outlive or skip ordinary client-tick updates.
+        // Advance the media state whenever a GUI actually asks for its background.
+        tick(client);
         int pixelWidth = Math.max(1, client.getWindow().getFramebufferWidth());
         int pixelHeight = Math.max(1, client.getWindow().getFramebufferHeight());
         double resolutionScale = Math.min(1.0, (double) MAX_TEXTURE_DIMENSION / Math.max(pixelWidth, pixelHeight));
@@ -284,12 +287,13 @@ public final class BackgroundManager {
             }
         }
 
-        if (texture == null && !useVideo() && !images.isEmpty()) {
+        if (!useVideo() && currentSource == null && !images.isEmpty()) {
             imageIndex = nextIndex(images.size(), imageIndex, lastImageIndex, imagePlayback, imagePlaylist, selectedImage, images);
             lastImageIndex = imageIndex;
             loadImage(images.get(imageIndex));
             nextImageAt = System.currentTimeMillis() + imageIntervalMs;
         }
+        if (useVideo() && !videoRunning.get() && !videoEnded.get()) startVideo();
         if (useVideo() && decodedFrame.get() != null && frameVersion != uploadedFrameVersion) {
             uploadFrame(decodedFrame.get());
             uploadedFrameVersion = frameVersion;
