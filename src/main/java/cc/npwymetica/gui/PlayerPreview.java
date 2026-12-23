@@ -13,6 +13,8 @@ import net.minecraft.entity.LivingEntity;
 public final class PlayerPreview {
     private static net.minecraft.client.render.entity.state.PlayerEntityRenderState lastPlayerRenderState;
     private static java.util.UUID lastPlayerSkinOwner;
+    private static java.util.UUID requestedSkinOwner;
+    private static java.util.concurrent.CompletableFuture<net.minecraft.client.util.SkinTextures> requestedSkinFuture;
 
     private PlayerPreview() {}
 
@@ -66,11 +68,12 @@ public final class PlayerPreview {
         if (lastPlayerRenderState != null && uuidMatches(session.getUuidOrNull(), lastPlayerSkinOwner)) {
             state.skinTextures = lastPlayerRenderState.skinTextures;
         } else {
-            try {
-                state.skinTextures = client.getSkinProvider().supplySkinTextures(profile, true).get();
-            } catch (RuntimeException ignored) {
-                state.skinTextures = null;
+            if (!uuid.equals(requestedSkinOwner) || requestedSkinFuture == null) {
+                requestedSkinOwner = uuid;
+                requestedSkinFuture = client.getSkinProvider().supplySkinTextures(profile, true);
             }
+            if (requestedSkinFuture.isDone() && !requestedSkinFuture.isCompletedExceptionally())
+                state.skinTextures = requestedSkinFuture.getNow(null);
         }
         // Some launchers or offline sessions can return no skin without throwing.
         // Always provide a valid default so the player render state is drawable.
@@ -85,8 +88,8 @@ public final class PlayerPreview {
         // returns. A temporary guiPreviewRendering flag is therefore too short
         // lived; the render-state ID marks this title/GUI preview for the feature renderer.
         state.id = previewManager.registerGuiPreviewCosmetic(
-                previewManager.isCosmeticOnlyPreview() && previewCosmetic != null
-                        ? previewCosmetic.id : null);
+                previewManager.isCosmeticOnlyPreview() && previewCosmetic != null ? previewCosmetic.id : null,
+                previewManager.isCosmeticOnlyPreview());
         state.playerName = net.minecraft.text.Text.literal(session.getUsername());
         state.displayName = state.playerName;
         state.age = (System.currentTimeMillis() % 86_400_000L) / 50.0f;
@@ -102,7 +105,8 @@ public final class PlayerPreview {
         state.baby = false;
         state.pose = net.minecraft.entity.EntityPose.STANDING;
         state.flipUpsideDown = false;
-        state.invisible = cc.npwymetica.cosmetic.CosmeticManager.getInstance().isCosmeticOnlyPreview();
+        // Keep state visible so hideWhenInvisible does not suppress the accessory.
+        // PlayerEntityModelMixin hides body parts for cosmetic-only preview IDs.
         state.invisibleToPlayer = false;
         state.bodyYaw = 180.0f;
         state.relativeHeadYaw = -12.0f;
