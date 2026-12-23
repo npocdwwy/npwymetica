@@ -10,6 +10,7 @@ public final class EmoteLibrary {
     private static final List<Emote> BUILT_INS = List.of(
             new Emote("wave", "Wave", "Raise one arm and wave"),
             new Emote("cheer", "Cheer", "Raise both arms"),
+            new Emote("heart", "Heart", "Bring both hands together to form a heart"),
             new Emote("bow", "Bow", "Short respectful bow"),
             new Emote("dance", "Dance", "A looping dance pose"),
             new Emote("point", "Point", "Point forward"),
