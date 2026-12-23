@@ -7,6 +7,7 @@ import cc.npwymetica.emote.EmoteManager;
 import cc.npwymetica.emote.EmotePayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
@@ -122,8 +123,10 @@ public final class EmoteScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && mouseX >= 18 && mouseX < width - Math.min(220, Math.max(120, width / 3)) - 26
+    public boolean mouseClicked(Click click, boolean doubled) {
+        double mouseX = click.x();
+        double mouseY = click.y();
+        if (click.button() == 0 && mouseX >= 18 && mouseX < width - Math.min(220, Math.max(120, width / 3)) - 26
                 && mouseY >= listTop && mouseY < listBottom) {
             List<EmoteLibrary.Emote> emotes = new ArrayList<>(EmoteLibrary.all());
             emotes.addAll(EmoteAssetManager.all());
@@ -136,7 +139,7 @@ public final class EmoteScreen extends Screen {
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(click, doubled);
     }
 
     private String selectedName() {
