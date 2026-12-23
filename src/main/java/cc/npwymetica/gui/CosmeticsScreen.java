@@ -52,12 +52,13 @@ public class CosmeticsScreen extends Screen {
         compactLayout = true;
         showPreview = true;
         listX = 20;
-        listWidth = Math.max(72, this.width - 176);
+        int panelX = this.width - 120;
+        listWidth = Math.max(72, panelX - listX - 12);
         rowHeight = 120;
         contentTop = 42;
 
         int navY = 10;
-        int navW = Math.max(44, Math.min(86, (this.width - 52) / 4));
+        int navW = Math.max(28, Math.min(86, (panelX - 30) / 4));
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Back"), b -> close())
                 .dimensions(12, navY, navW, 20).build());
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Background"), b -> {
@@ -254,6 +255,15 @@ public class CosmeticsScreen extends Screen {
             context.disableScissor();
             manager.setPreviewCosmetic(null);
         }
+        int trackTop = contentTop, trackBottom = listBottom, trackX = listX + listWidth - 3;
+        int trackHeight = Math.max(1, trackBottom - trackTop);
+        int contentHeight = Math.max(1, list.size() * rowHeight);
+        context.fill(trackX, trackTop, trackX + 3, trackBottom, 0x663F4654);
+        if (contentHeight > trackHeight) {
+            int thumbHeight = Math.max(18, trackHeight * trackHeight / contentHeight);
+            int thumbY = trackTop + (trackHeight - thumbHeight) * scrollOffset / Math.max(1, contentHeight - trackHeight);
+            context.fill(trackX, thumbY, trackX + 3, thumbY + thumbHeight, 0xFF83DDF2);
+        }
     }
 
     private void renderPreview(DrawContext context, int mouseX, int mouseY, float delta) {
@@ -272,17 +282,9 @@ public class CosmeticsScreen extends Screen {
 
         manager.setPreviewCosmetic(previewId);
         try {
-            if (this.client != null && this.client.player == null) {
-                // The cosmetics screen can be opened directly from the title
-                // screen, where there is no ClientPlayerEntity to preview.
-                PlayerPreview.drawTitleScreen(context, panelX + 4, panelY + 18,
-                        panelX + panelW - 4, panelY + panelH - 6,
-                        compactLayout ? 48 : 105, delta);
-            } else {
-                PlayerPreview.draw(context, panelX + 4, panelY + 18, panelX + panelW - 4,
-                        panelY + panelH - 6, compactLayout ? 48 : 105,
-                        (float) mouseX, (float) mouseY, delta);
-            }
+            PlayerPreview.drawTitleScreen(context, panelX + 4, panelY + 10,
+                    panelX + panelW - 4, panelY + panelH - 4,
+                    compactLayout ? 40 : 96, delta);
         } finally {
             manager.setPreviewCosmetic(null);
         }
