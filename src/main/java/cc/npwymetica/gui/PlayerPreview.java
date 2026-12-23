@@ -16,6 +16,7 @@ public final class PlayerPreview {
     private static java.util.UUID requestedSkinOwner;
     private static final net.minecraft.client.render.entity.state.PlayerEntityRenderState cachedTitleSkinState =
             new net.minecraft.client.render.entity.state.PlayerEntityRenderState();
+    private static volatile boolean cachedTitleSkinReady;
 
     private PlayerPreview() {}
 
@@ -71,11 +72,17 @@ public final class PlayerPreview {
         } else {
             if (!uuid.equals(requestedSkinOwner)) {
                 requestedSkinOwner = uuid;
+                cachedTitleSkinReady = false;
                 cachedTitleSkinState.skinTextures = null;
-                client.getSkinProvider().supplySkinTextures(profile, true)
-                        .thenAccept(textures -> cachedTitleSkinState.skinTextures = textures);
+                // SkinProvider exposes a Supplier, not a CompletableFuture.
+                // Resolve it off the render thread so title/menu screens never block.
+                java.util.concurrent.CompletableFuture.runAsync(() -> {
+                    var textures = client.getSkinProvider().supplySkinTextures(profile, true).get();
+                    cachedTitleSkinState.skinTextures = textures;
+                    cachedTitleSkinReady = textures != null;
+                });
             }
-            if (cachedTitleSkinState.skinTextures != null)
+            if (cachedTitleSkinReady && cachedTitleSkinState.skinTextures != null)
                 state.skinTextures = cachedTitleSkinState.skinTextures;
         }
         // Some launchers or offline sessions can return no skin without throwing.
