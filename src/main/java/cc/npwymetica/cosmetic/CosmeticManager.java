@@ -28,6 +28,7 @@ public class CosmeticManager {
     private boolean guiPreviewRendering;
     private boolean cosmeticOnlyPreview;
     private final Map<Integer, String> guiPreviewCosmetics = new LinkedHashMap<>();
+    private final java.util.Set<Integer> guiCosmeticOnlyEntities = new java.util.HashSet<>();
     private int nextGuiPreviewEntityId = Integer.MIN_VALUE + 1024;
 
     private final Path dataDir;
@@ -154,20 +155,19 @@ public class CosmeticManager {
     public void setCosmeticOnlyPreview(boolean preview) { cosmeticOnlyPreview = preview; }
 
     /** Register a stable marker for a queued GUI entity render command. */
-    public int registerGuiPreviewCosmetic(String cosmeticId) {
+    public int registerGuiPreviewCosmetic(String cosmeticId) { return registerGuiPreviewCosmetic(cosmeticId, false); }
+
+    public int registerGuiPreviewCosmetic(String cosmeticId, boolean cosmeticOnly) {
         int id = nextGuiPreviewEntityId++;
-        if (guiPreviewCosmetics.size() >= 256) guiPreviewCosmetics.clear();
+        if (guiPreviewCosmetics.size() >= 256) { guiPreviewCosmetics.clear(); guiCosmeticOnlyEntities.clear(); }
         guiPreviewCosmetics.put(id, cosmeticId);
+        if (cosmeticOnly) guiCosmeticOnlyEntities.add(id);
         return id;
     }
 
-    public boolean isGuiPreviewEntity(int entityId) {
-        return guiPreviewCosmetics.containsKey(entityId);
-    }
-
-    public String getGuiPreviewCosmeticId(int entityId) {
-        return guiPreviewCosmetics.get(entityId);
-    }
+    public boolean isGuiPreviewEntity(int entityId) { return guiPreviewCosmetics.containsKey(entityId); }
+    public boolean isGuiCosmeticOnlyEntity(int entityId) { return guiCosmeticOnlyEntities.contains(entityId); }
+    public String getGuiPreviewCosmeticId(int entityId) { return guiPreviewCosmetics.get(entityId); }
 
     public List<Cosmetic> getAllCosmetics() {
         return new ArrayList<>(available.values());
