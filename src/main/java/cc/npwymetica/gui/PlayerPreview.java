@@ -67,18 +67,33 @@ public final class PlayerPreview {
         // available. Rebuilding it from username/UUID discards that property and
         // can leave the title screen stuck on the default Steve texture.
         com.mojang.authlib.GameProfile profile = client.getGameProfile();
-        // Prefer the skin texture extracted from the actual local player.
-        // This preserves skins supplied by custom launchers or servers that
-        // are not available through Mojang's session profile lookup.
-        if (lastPlayerRenderState != null && uuidMatches(session.getUuidOrNull(), lastPlayerSkinOwner)) {
+        // When the mod menu is opened from a world, extract the live player's
+        // render state directly. Do not depend on another preview screen having
+        // populated lastPlayerRenderState first.
+        if (client.player != null) {
+            var liveState = client.getEntityRenderDispatcher()
+                    .getAndUpdateRenderState(client.player, tickDelta);
+            if (liveState instanceof net.minecraft.client.render.entity.state.PlayerEntityRenderState playerState
+                    && playerState.skinTextures != null) {
+                lastPlayerRenderState = playerState;
+                lastPlayerSkinOwner = client.player.getUuid();
+                state.skinTextures = playerState.skinTextures;
+            }
+        }
+
+        // Reuse the live skin after leaving a world, then fall back to the
+        // authenticated profile lookup on the title screen.
+        if (state.skinTextures == null && lastPlayerRenderState != null
+                && lastPlayerSkinOwner != null
+                && (uuid.equals(lastPlayerSkinOwner)
+                    || uuidMatches(session.getUuidOrNull(), lastPlayerSkinOwner))) {
             state.skinTextures = lastPlayerRenderState.skinTextures;
-        } else {
+        }
+        if (state.skinTextures == null) {
             if (!uuid.equals(requestedSkinOwner)) {
                 requestedSkinOwner = uuid;
                 cachedTitleSkinReady = false;
                 cachedTitleSkinState.skinTextures = null;
-                // SkinProvider exposes a Supplier, not a CompletableFuture.
-                // Resolve it off the render thread so title/menu screens never block.
                 java.util.concurrent.CompletableFuture.runAsync(() -> {
                     try {
                         var textures = client.getSkinProvider().supplySkinTextures(profile, true).get();
@@ -89,14 +104,14 @@ public final class PlayerPreview {
                             requestedSkinOwner = null;
                         }
                     } catch (Throwable error) {
-                        // Permit a later retry instead of permanently caching a failed request.
                         requestedSkinOwner = null;
                         cc.npwymetica.Npwymetica.LOGGER.warn("Could not load title-screen player skin", error);
                     }
                 });
             }
-            if (cachedTitleSkinReady && cachedTitleSkinState.skinTextures != null)
+            if (cachedTitleSkinReady && cachedTitleSkinState.skinTextures != null) {
                 state.skinTextures = cachedTitleSkinState.skinTextures;
+            }
         }
         // Some launchers or offline sessions can return no skin without throwing.
         // Always provide a valid default so the player render state is drawable.
