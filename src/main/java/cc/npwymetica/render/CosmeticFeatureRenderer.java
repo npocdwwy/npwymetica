@@ -115,9 +115,6 @@ public final class CosmeticFeatureRenderer
                     attachToBone(matrices, model, cosmetic.attachPoint);
                 }
                 applyTransform(matrices, eq.transform);
-                if (cosmeticOnlyPreview) {
-                    applyCosmeticOnlyPreviewFit(matrices, cosmetic);
-                }
 
                 Identifier texture = cosmetic.texture != null
                         ? cosmetic.texture
@@ -292,58 +289,6 @@ public final class CosmeticFeatureRenderer
         matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(sample.rotation[2]));
         matrices.scale(sample.scale[0], sample.scale[1], sample.scale[2]);
         matrices.translate(-cube.originX / 16.0f, -cube.originY / 16.0f, -cube.originZ / 16.0f);
-    }
-
-    /**
-     * Fits standalone accessory thumbnails to the small gallery viewport.
-     * This is deliberately preview-only: equipped/world transforms are untouched.
-     * CosmeticType acts as the semantic tag and supplies a small framing bias.
-     */
-    private static void applyCosmeticOnlyPreviewFit(MatrixStack matrices, Cosmetic cosmetic) {
-        if (cosmetic.cubes == null || cosmetic.cubes.isEmpty()) return;
-
-        float minX = Float.POSITIVE_INFINITY, minY = Float.POSITIVE_INFINITY, minZ = Float.POSITIVE_INFINITY;
-        float maxX = Float.NEGATIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY, maxZ = Float.NEGATIVE_INFINITY;
-        for (ModelCube cube : cosmetic.cubes) {
-            if (cube == null) continue;
-            minX = Math.min(minX, Math.min(cube.fromX, cube.toX));
-            minY = Math.min(minY, Math.min(cube.fromY, cube.toY));
-            minZ = Math.min(minZ, Math.min(cube.fromZ, cube.toZ));
-            maxX = Math.max(maxX, Math.max(cube.fromX, cube.toX));
-            maxY = Math.max(maxY, Math.max(cube.fromY, cube.toY));
-            maxZ = Math.max(maxZ, Math.max(cube.fromZ, cube.toZ));
-        }
-        if (!Float.isFinite(minX) || !Float.isFinite(minY) || !Float.isFinite(minZ)) return;
-
-        float centerX = (minX + maxX) / 32.0f;
-        float centerY = (minY + maxY) / 32.0f;
-        float centerZ = (minZ + maxZ) / 32.0f;
-        float width = Math.max(0.01f, (maxX - minX) / 16.0f);
-        float height = Math.max(0.01f, (maxY - minY) / 16.0f);
-        float depth = Math.max(0.01f, (maxZ - minZ) / 16.0f);
-        float largest = Math.max(width, Math.max(height, depth));
-
-        // Keep the longest dimension inside the thumbnail, while avoiding
-        // extreme magnification for tiny rings or other small accessories.
-        float targetSize = switch (cosmetic.type) {
-            case HAT, HELMET -> 0.78f;
-            case FACE -> 0.72f;
-            case BACK, WINGS, ELYTRA, CAPE, ANIMATED_CAPE -> 0.88f;
-            case HAND, SHOULDER -> 0.68f;
-            case SHOES, PANTS -> 0.76f;
-            default -> 0.78f;
-        };
-        float fitScale = Math.max(0.55f, Math.min(2.5f, targetSize / largest));
-        float verticalBias = switch (cosmetic.type) {
-            case HAT, HELMET -> -0.035f;
-            case FACE -> 0.015f;
-            case HAND, SHOULDER -> 0.025f;
-            default -> 0.0f;
-        };
-
-        matrices.translate(centerX, centerY, centerZ);
-        matrices.scale(fitScale, fitScale, fitScale);
-        matrices.translate(-centerX, -centerY + verticalBias, -centerZ);
     }
 
     private static void attachToBone(MatrixStack matrices,
