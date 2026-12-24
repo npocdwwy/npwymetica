@@ -6,6 +6,7 @@ import cc.npwymetica.cosmetic.CosmeticManager;
 import cc.npwymetica.cosmetic.CosmeticModelBuilder;
 import cc.npwymetica.cosmetic.EquippedCosmetic;
 import cc.npwymetica.cosmetic.ModelCube;
+import cc.npwymetica.cosmetic.ModelBone;
 import cc.npwymetica.cosmetic.RenderFlags;
 import cc.npwymetica.cosmetic.Transform;
 import cc.npwymetica.cosmetic.animation.AnimClip;
@@ -27,6 +28,8 @@ import net.minecraft.util.math.RotationAxis;
 import java.util.Map;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashMap;
+import java.util.HashSet;
 
 /**
  * Client-local cosmetic renderer using the queued rendering API introduced
@@ -128,11 +131,21 @@ public final class CosmeticFeatureRenderer
                 applyRootAnimation(matrices, clip, timeSeconds);
 
                 if (cosmetic.hasPerFaceUV) {
+                    // Build the outliner lookup once per cosmetic render, not once
+                    // per cube. Cache parent chains and reuse them for the emissive pass.
+                    Map<String, ModelBone> bonesById = new HashMap<>();
+                    if (cosmetic.bones != null) {
+                        for (ModelBone bone : cosmetic.bones) {
+                            if (bone.uuid != null) bonesById.put(bone.uuid, bone);
+                        }
+                    }
+                    Map<String, List<ModelBone>> hierarchyCache = new HashMap<>();
                     submitPerFaceCubes(queue, matrices, cosmetic, clip, timeSeconds,
-                            texture, flags, useLight, alpha, lodScale);
+                            texture, flags, useLight, alpha, lodScale, bonesById, hierarchyCache);
                     if (cosmetic.emissiveTexture != null) {
                         submitPerFaceCubes(queue, matrices, cosmetic, clip, timeSeconds,
-                                cosmetic.emissiveTexture, flags, 0xF000F0, alpha, lodScale);
+                                cosmetic.emissiveTexture, flags, 0xF000F0, alpha, lodScale,
+                                bonesById, hierarchyCache);
                     }
                 } else {
                     ModelPart part = CosmeticModelBuilder.getOrBuild(cosmetic);
@@ -171,12 +184,15 @@ public final class CosmeticFeatureRenderer
                                            RenderFlags flags,
                                            int light,
                                            float alpha,
-                                           float lodScale) {
+                                           float lodScale,
+                                           Map<String, ModelBone> bonesById,
+                                           Map<String, List<ModelBone>> hierarchyCache) {
         RenderLayer layer = pickLayer(texture, flags);
         for (ModelCube cube : cosmetic.cubes) {
             matrices.push();
             try {
-                applyBoneHierarchy(matrices, cosmetic, cube.parentUuid, clip, timeSeconds);
+                applyBoneHierarchy(matrices, cube.parentUuid, clip, timeSeconds,
+                        bonesById, hierarchyCache);
                 applyCubeAnimation(matrices, cube, clip, timeSeconds);
                 queue.submitCustom(matrices, layer, (entry, vertexConsumer) ->
                         PerFaceCubeRenderer.render(cube, entry, vertexConsumer,
@@ -211,21 +227,26 @@ public final class CosmeticFeatureRenderer
      * absolute model-space pivots, so each group rotates the existing world-space
      * cube coordinates around its own pivot without flattening child geometry.
      */
-    private static void applyBoneHierarchy(MatrixStack matrices, Cosmetic cosmetic,
-                                            String parentUuid, AnimClip clip, float timeSeconds) {
-        if (parentUuid == null || cosmetic.bones == null || cosmetic.bones.isEmpty()) return;
-        java.util.Map<String, cc.npwymetica.cosmetic.ModelBone> byId = new java.util.HashMap<>();
-        for (var bone : cosmetic.bones) if (bone.uuid != null) byId.put(bone.uuid, bone);
-        java.util.List<cc.npwymetica.cosmetic.ModelBone> chain = new java.util.ArrayList<>();
-        java.util.Set<String> visited = new java.util.HashSet<>();
-        String current = parentUuid;
-        while (current != null && visited.add(current)) {
-            var bone = byId.get(current);
-            if (bone == null) break;
-            chain.add(0, bone);
-            current = bone.parentUuid;
-        }
-        for (var bone : chain) {
+    private static void applyBoneHierarchy(MatrixStack matrices,
+                                            String parentUuid,
+                                            AnimClip clip,
+                                            float timeSeconds,
+                                            Map<String, ModelBone> bonesById,
+                                            Map<String, List<ModelBone>> hierarchyCache) {
+        if (parentUuid == null || bonesById.isEmpty()) return;
+        List<ModelBone> chain = hierarchyCache.computeIfAbsent(parentUuid, key -> {
+            List<ModelBone> result = new ArrayList<>();
+            java.util.Set<String> visited = new HashSet<>();
+            String current = key;
+            while (current != null && visited.add(current)) {
+                ModelBone bone = bonesById.get(current);
+                if (bone == null) break;
+                result.add(0, bone);
+                current = bone.parentUuid;
+            }
+            return result;
+        });
+        for (ModelBone bone : chain) {
             matrices.translate(bone.originX / 16f, bone.originY / 16f, bone.originZ / 16f);
             matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(bone.rotZ));
             matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(bone.rotY));
